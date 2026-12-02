@@ -192,14 +192,34 @@ html{scroll-behavior:smooth}body{background:#fff;color:var(--ink)}
   catch(err){b.disabled=false;b.textContent='Primeiro acesso do administrador';error.textContent=err.message;error.classList.add('show');}
  });
  const setup=document.getElementById('passwordSetupOverlay'),setupForm=document.getElementById('passwordSetupForm'),setupError=document.getElementById('passwordSetupError');
- window.inventoryAuthReady.then(async user=>{
-  if(user && /type=(invite|recovery)/.test(location.hash)){setup.classList.add('show');}
+ const inviteFlow=()=>{
+  const hash=new URLSearchParams(location.hash.replace(/^#/,''));
+  return ['invite','recovery','signup'].includes(hash.get('type')) ||
+   ['invite','recovery'].includes(params.get('auth'));
+ };
+ const showPasswordSetup=()=>{
+  if(!inviteFlow())return;
+  setup.classList.add('show');
+  document.getElementById('newPassword').focus();
+ };
+ window.inventorySupabase.auth.onAuthStateChange((event,session)=>{
+  if(session?.user && ['SIGNED_IN','INITIAL_SESSION','TOKEN_REFRESHED','PASSWORD_RECOVERY'].includes(event)){
+   if(inviteFlow())showPasswordSetup();
+  }
+ });
+ window.inventoryAuthReady.then(user=>{
+  if(user && inviteFlow())showPasswordSetup();
  });
  setupForm.addEventListener('submit',async e=>{
-  e.preventDefault();const p=document.getElementById('newPassword').value,c=document.getElementById('confirmPassword').value;
+  e.preventDefault();setupError.classList.remove('show');
+  const p=document.getElementById('newPassword').value,c=document.getElementById('confirmPassword').value;
+  if(p.length<8){setupError.textContent='A senha precisa ter pelo menos 8 caracteres.';setupError.classList.add('show');return;}
   if(p!==c){setupError.textContent='As senhas não conferem.';setupError.classList.add('show');return;}
+  const button=setupForm.querySelector('button[type="submit"]');
+  button.disabled=true;button.textContent='Salvando senha...';
   const {error:err}=await window.inventorySupabase.auth.updateUser({password:p});
-  if(err){setupError.textContent=err.message;setupError.classList.add('show');return;}
+  if(err){setupError.textContent=err.message;setupError.classList.add('show');button.disabled=false;button.textContent='Salvar senha e continuar';return;}
+  history.replaceState(null,'',location.pathname);
   location.replace('/celular.rubertt.html');
  });
 })();
