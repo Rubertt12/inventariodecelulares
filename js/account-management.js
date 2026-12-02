@@ -9,8 +9,8 @@ function mount(){
  const view=$('view-usuarios');if(!view||$('accountManagementPanel'))return;
  const panel=document.createElement('section');panel.id='accountManagementPanel';panel.className='account-management';panel.hidden=true;panel.innerHTML=`
  <header class="account-management-header"><div><span class="users-eyebrow">ACESSO À PLATAFORMA</span><h2>Contas de acesso</h2><p>Crie e gerencie os logins individuais. Somente administradores podem acessar esta área.</p></div><span class="account-admin-badge">Administrador</span></header>
- <form id="accountCreateForm" class="account-create-form"><label>Nome completo<input id="accountNewName" required maxlength="120" placeholder="Nome do usuário"></label><label>E-mail<input id="accountNewEmail" type="email" required placeholder="usuario@empresa.com"></label><button class="btn" type="submit">＋ Enviar convite</button></form>
- <p class="account-management-note">O usuário receberá um convite por e-mail e definirá a própria senha. Nenhuma senha é criada ou armazenada por você.</p>
+ <form id="accountCreateForm" class="account-create-form"><label>Nome completo<input id="accountNewName" required maxlength="120" placeholder="Nome do usuário"></label><label>E-mail<input id="accountNewEmail" type="email" required placeholder="usuario@empresa.com"></label><button class="btn" type="submit">＋ Cadastrar usuário</button></form>
+ <p class="account-management-note">A senha temporária será enviada ao e-mail informado. No primeiro login, o usuário deverá criar uma senha pessoal antes de acessar o sistema.</p>
  <div class="account-list-heading"><strong>Usuários cadastrados</strong><button type="button" id="accountRefresh" class="account-refresh">Atualizar lista</button></div>
  <div class="account-table-wrap"><table class="account-table"><thead><tr><th>Conta</th><th>Perfil</th><th>Último acesso</th><th>Status</th><th>Ações</th></tr></thead><tbody id="accountTableBody"></tbody></table></div>
  <div id="accountEmpty" class="account-empty" hidden>Nenhuma conta adicional cadastrada.</div>`;
@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
  panel.hidden=false;
  $('accountCreateForm').addEventListener('submit',async e=>{
   e.preventDefault();const button=e.submitter;button.disabled=true;
-  try{await window.inventoryAccountApi('create',{name:$('accountNewName').value.trim(),email:$('accountNewEmail').value.trim()});$('accountCreateForm').reset();notify('Convite enviado. O usuário receberá um e-mail para definir a senha.');await load();}
+  try{await window.inventoryAccountApi('create',{name:$('accountNewName').value.trim(),email:$('accountNewEmail').value.trim()});$('accountCreateForm').reset();notify('Usuário cadastrado. A senha temporária foi enviada por e-mail.');await load();}
   catch(err){notify(err.message,'error');}finally{button.disabled=false;}
  });
  $('accountRefresh').addEventListener('click',load);
