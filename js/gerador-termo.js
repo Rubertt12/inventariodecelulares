@@ -29,7 +29,17 @@ function applyThemeFromStorage() {
 
 let registros = [];
 let filtroAtual = [];
-let generatedPdfIds = []; // NOVO: Armazena os IDs que vieram da página principal
+let generatedPdfIds = []; // IDs de termos já gerados
+function getGeneratedTermId(ticket, serial) {
+  return String(ticket ?? "").trim().toUpperCase() + ":" + String(serial ?? "").trim().toUpperCase();
+}
+function publishGeneratedTermIds(ids) {
+  generatedPdfIds = [...new Set([...generatedPdfIds, ...ids.filter(Boolean)])];
+  localStorage.setItem('updateGeneratedPdfs', JSON.stringify({
+    ids: generatedPdfIds,
+    updatedAt: Date.now()
+  }));
+}
 let processedBatchHashes = []; // Armazena os hashes dos lotes já processados
 let currentBatchHash = null;   // Armazena o hash do lote atual
 let templateSettings = null;
@@ -573,11 +583,8 @@ async function gerarPdfIndividual() {
   baixarBlob(blob, nomePdf(r));
   mostrarStatus("PDF individual gerado.");
   // NOVO: Marcar o termo como gerado individualmente
-  const identifier = `${r.ticket}:${r.serie}`;
-  if (!generatedPdfIds.includes(identifier)) {
-    generatedPdfIds.push(identifier);
-    localStorage.setItem('updateGeneratedPdfs', JSON.stringify(generatedPdfIds));
-  }
+  const identifier = getGeneratedTermId(r.ticket, r.serie);
+  publishGeneratedTermIds([identifier]);
 }
 
 function baixarBlob(blob, nome) {
@@ -826,19 +833,16 @@ async function gerarZipLote() {
 
   mostrarStatus("Compactando os PDFs...");
 
-  // ALTERADO: Salva os identificadores no sessionStorage para a página principal ler ao voltar.
-  const processedIds = selecionados.map(r => `${r.ticket}:${r.serie}`);
-  const finalIds = [...new Set([...generatedPdfIds, ...processedIds])];
-  localStorage.setItem('updateGeneratedPdfs', JSON.stringify(finalIds));
+  const arquivoZip = await zip.generateAsync({ type: "blob" });
+  baixarBlob(arquivoZip, "Termos_Celulares.zip");
 
+  // Marca somente depois que o ZIP foi montado com sucesso.
+  const processedIds = selecionados.map(r => getGeneratedTermId(r.ticket, r.serie));
+  publishGeneratedTermIds(processedIds);
 
-  // NOVO: Salva o hash do lote como processado após o sucesso
   if (currentBatchHash) {
     saveProcessedHash(currentBatchHash);
   }
-
-  const arquivoZip = await zip.generateAsync({ type: "blob" });
-  baixarBlob(arquivoZip, "Termos_Celulares.zip");
   mostrarStatus("ZIP com os PDFs individuais gerado.");
 }
 
