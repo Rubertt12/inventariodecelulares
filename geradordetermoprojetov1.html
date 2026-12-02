@@ -92,7 +92,32 @@
 
       <section id="modoLote" class="hidden">
         <h2>Geração em lote</h2>
-        <p class="help">Carregue um arquivo Excel ou CSV, selecione os registros desejados e gere um PDF separado para cada pessoa.</p>
+        <p class="help">Importe uma planilha de colaboradores e aparelhos. O sistema confere os identificadores no estoque antes de liberar os termos.</p>
+
+        <section class="stock-import-panel" aria-labelledby="stockImportTitle">
+          <div class="stock-import-heading">
+            <div><h3 id="stockImportTitle">Importar e validar com o estoque</h3><p>Envie Excel ou CSV com colaborador, IMEI 1, IMEI 2 e/ou número de série.</p></div>
+            <span class="stock-import-mark">ESTOQUE</span>
+          </div>
+          <div class="field">
+            <label for="arquivoImportacaoEstoque">Planilha de colaboradores e aparelhos</label>
+            <input type="file" id="arquivoImportacaoEstoque" accept=".xlsx,.xls,.csv">
+          </div>
+          <p class="stock-import-hint">O estoque precisa estar atualizado no sistema principal e a pasta de dados deve estar vinculada. A validação não altera o status dos aparelhos.</p>
+          <div id="stockImportSummary" class="stock-import-summary" aria-live="polite">Nenhuma planilha analisada.</div>
+          <div class="table-wrap stock-import-table-wrap">
+            <table class="stock-import-table">
+              <thead><tr><th>Linha</th><th>Colaborador</th><th>Identificador</th><th>Aparelho encontrado</th><th>Validação</th></tr></thead>
+              <tbody id="stockImportBody"><tr><td colspan="5">Aguardando planilha.</td></tr></tbody>
+            </table>
+          </div>
+          <div class="actions stock-import-actions">
+            <button type="button" class="secondary" id="btnExportStockImport" disabled>Baixar planilha validada</button>
+            <button type="button" class="success" id="btnApplyStockImport" disabled>Enviar aprovados para geração</button>
+            <button type="button" class="secondary" id="btnClearStockImport">Limpar</button>
+          </div>
+        </section>
+        <div class="stock-import-divider"><span>Ou carregue uma planilha já pronta para gerar termos</span></div>
 
         <div class="field">
           <label>Planilha Excel ou CSV</label>
