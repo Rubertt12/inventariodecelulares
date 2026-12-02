@@ -310,6 +310,7 @@ function renderTermosTable() {
                normalizeText(item.marcaModelo).includes(searchTerm) ||
                normalizeText(item.sn).includes(searchTerm) ||
                normalizeText(item.imei1).includes(searchTerm) ||
+               normalizeText(item.imei2).includes(searchTerm) ||
                normalizeText(item.local).includes(searchTerm) ||
                normalizeText(item.cc).includes(searchTerm);
     });
@@ -340,7 +341,7 @@ function renderTermosTable() {
         // NOVO: Verifica se o termo já teve PDF gerado e adiciona um ícone de check
         const identifier = getGeneratedTermId(item.ticket, item.sn);
         const isGenerated = generatedPdfIds.includes(identifier);
-        const checkIcon = isGenerated ? `<svg class="check-icon" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg>` : '';
+        const checkIcon = isGenerated ? `<svg class="check-icon" viewBox="0 0 24 24" role="img" aria-label="PDF gerado" title="PDF gerado"><path d="M20 6L9 17l-5-5"></path></svg>` : '';
  
         const actionButtonsHTML = isGenerated
             ? `<button class="btn btn-secondary btn-sm" title="Reemitir PDF" onclick='openTermoGenerator(${JSON.stringify(item)}, ${isGenerated})'><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></button>
@@ -354,7 +355,7 @@ function renderTermosTable() {
             <td>${item.local || '-'}</td>
             <td><strong>${item.marcaModelo}</strong></td>
             <td>${item.nomeTecnico || '-'}</td>
-            <td class="extracted-app-style-23">SN: ${item.sn}<br>IMEI: ${item.imei1}</td>
+            <td class="extracted-app-style-23">SN: ${item.sn || '-'}<br>IMEI 1: ${item.imei1 || '-'}<br>IMEI 2: ${item.imei2 || '-'}</td>
             <td>${item.chip || '-'}</td> 
             <td>CC: ${item.cc || '-'}<br><span class="user-badge stock extracted-app-style-24">${item.modeloTermo}</span></td>
             <td class="action-cell">
