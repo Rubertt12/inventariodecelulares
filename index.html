@@ -188,7 +188,11 @@ html{scroll-behavior:smooth}body{background:#fff;color:var(--ink)}
  });
  document.getElementById('bootstrapAdmin').addEventListener('click',async()=>{
   const b=document.getElementById('bootstrapAdmin');b.disabled=true;b.textContent='Enviando convite...';
-  try{await window.inventoryAccountApi('bootstrap',{email:'ruberttramires4@gmail.com'});b.textContent='Convite enviado';alert('Convite enviado para ruberttramires4@gmail.com. Abra o e-mail para concluir o primeiro acesso.');}
+  try{
+   const result=await window.inventoryAccountApi('bootstrap',{email:'ruberttramires4@gmail.com'});
+   b.textContent=result.recoverySent?'Link reenviado':'Convite enviado';
+   alert(result.recoverySent?'Enviamos um novo link para criar ou redefinir sua senha. Confira o e-mail ruberttramires4@gmail.com.':'Convite enviado para ruberttramires4@gmail.com. Abra o e-mail para concluir o primeiro acesso.');
+  }
   catch(err){b.disabled=false;b.textContent='Primeiro acesso do administrador';error.textContent=err.message;error.classList.add('show');}
  });
  const setup=document.getElementById('passwordSetupOverlay'),setupForm=document.getElementById('passwordSetupForm'),setupError=document.getElementById('passwordSetupError');
