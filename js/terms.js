@@ -769,16 +769,72 @@ window.setModeloTermo = function(modelo) {
 };
 
 
-// Recebe os PDFs marcados como gerados na aba do gerador, sem recarregar o inventário.
-window.addEventListener('storage', async (event) => {
+// Sincroniza os PDFs gerados no gerador (individual ou em lote) com o histórico.
+async function applyGeneratedTermsPayload(payload) {
+    const updatedIds = Array.isArray(payload) ? payload : payload?.ids;
+    if (Array.isArray(updatedIds)) {
+        generatedPdfIds = [...new Set([...generatedPdfIds, ...updatedIds.filter(Boolean)])];
+    }
+
+    const incomingTerms = Array.isArray(payload?.terms) ? payload.terms : [];
+    let termsChanged = false;
+
+    incomingTerms.forEach(term => {
+        if (!term || typeof term !== 'object') return;
+        const record = {
+            modeloTermo: term.modeloTermo || 'A56',
+            ticket: String(term.ticket || '').trim(),
+            nome: String(term.nome || '').trim(),
+            matricula: String(term.matricula || '').trim(),
+            local: String(term.local || term.localidade || '').trim(),
+            marcaModelo: String(term.marcaModelo || term.modelo || '').trim(),
+            imei1: String(term.imei1 || '').trim(),
+            imei2: String(term.imei2 || '').trim(),
+            sn: String(term.sn || term.serie || '').trim(),
+            chip: String(term.chip || '').trim(),
+            cc: String(term.cc || '').trim(),
+            nomeTecnico: String(term.nomeTecnico || '').trim()
+        };
+
+        if (!record.nome && !record.ticket && !record.sn && !record.imei1) return;
+
+        const identifier = getGeneratedTermId(record.ticket, record.sn);
+        const existingIndex = termosData.findIndex(existing =>
+            getGeneratedTermId(existing.ticket, existing.sn) === identifier
+        );
+
+        if (existingIndex >= 0) {
+            termosData[existingIndex] = { ...termosData[existingIndex], ...record };
+        } else {
+            termosData.unshift(record);
+        }
+        termsChanged = true;
+    });
+
+    if (termsChanged) {
+        await saveToTermosTXTFile();
+        await saveToTermosCSVFile();
+        if (typeof renderUsersView === 'function') renderUsersView();
+    }
+
+    if (Array.isArray(updatedIds)) await saveGeneratedPdfsToJSONFile();
+    renderTermosTable();
+}
+
+window.syncGeneratedTermsFromStorage = async function() {
+    try {
+        const raw = localStorage.getItem('updateGeneratedPdfs');
+        if (!raw) return;
+        await applyGeneratedTermsPayload(JSON.parse(raw));
+    } catch (error) {
+        console.error('Não foi possível sincronizar os termos gerados:', error);
+    }
+};
+
+window.addEventListener('storage', async event => {
     if (event.key !== 'updateGeneratedPdfs' || !event.newValue) return;
     try {
-        const payload = JSON.parse(event.newValue);
-        const updatedIds = Array.isArray(payload) ? payload : payload?.ids;
-        if (!Array.isArray(updatedIds)) return;
-        generatedPdfIds = [...new Set([...generatedPdfIds, ...updatedIds])];
-        await saveGeneratedPdfsToJSONFile();
-        renderTermosTable();
+        await applyGeneratedTermsPayload(JSON.parse(event.newValue));
     } catch (error) {
         console.error('Não foi possível sincronizar os termos gerados:', error);
     }
