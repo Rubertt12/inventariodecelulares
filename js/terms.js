@@ -1,5 +1,6 @@
 /* Módulo 4/7 — extraído de app.js. Ordem de carregamento obrigatória. */
 // --- TERMOS ---
+let isSavingTermo = false;
 function renderSelectStockOptions() {
     devicesDataList.innerHTML = ''; // Limpa a datalist
     stockData.forEach(item => {
@@ -64,6 +65,10 @@ selectDeviceStock.addEventListener('change', () => {
 
 btnSaveTermo.addEventListener('click', async (event) => {
     event.preventDefault(); // Garante que o botão não recarregue a página.
+    if (isSavingTermo) return; // Impede duplo clique enquanto o vínculo está sendo salvo.
+    const wasButtonDisabled = btnSaveTermo.disabled;
+    isSavingTermo = true;
+    btnSaveTermo.disabled = true;
     try {
         const selectedValue = selectDeviceStock.value;
         let selectedId = null;
@@ -85,6 +90,10 @@ btnSaveTermo.addEventListener('click', async (event) => {
         const itemSelected = stockData.find(i => i.id === selectedId);
         if (!itemSelected) {
             showCustomAlert('Erro: O item selecionado não foi encontrado. A operação foi cancelada.', 'error');
+            return;
+        }
+        if (itemSelected.status === 'Entregue' || (itemSelected.entrega && itemSelected.entrega.ticket)) {
+            showCustomAlert('Este aparelho já possui um vínculo ativo. Não é possível registrar o mesmo termo novamente.', 'warning');
             return;
         }
 
@@ -133,6 +142,9 @@ btnSaveTermo.addEventListener('click', async (event) => {
     } catch (error) {
         console.error("Ocorreu um erro ao vincular o termo:", error);
         showCustomAlert(`Falha ao salvar o vínculo. Detalhes do erro: ${error.message}`, 'error');
+    } finally {
+        isSavingTermo = false;
+        btnSaveTermo.disabled = wasButtonDisabled;
     }
 });
 
@@ -318,6 +330,7 @@ function renderTermosTable() {
 
     paginatedItems.forEach(item => {
         const tr = document.createElement('tr');
+        const originalIndex = termosData.indexOf(item);
 
         // NOVO: Verifica se o termo já teve PDF gerado e adiciona um ícone de check
         const identifier = `${item.ticket}:${item.sn}`;
@@ -342,12 +355,52 @@ function renderTermosTable() {
             <td class="action-cell">
                 <div class="action-btn-group">
                     ${actionButtonsHTML}
+                    <button class="btn btn-danger btn-sm" title="Excluir do histórico" aria-label="Excluir termo do histórico" onclick="deleteTermoHistory(${originalIndex})">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4h6v2"></path></svg>
+                    </button>
                 </div>
             </td>
         `;
         termosTableBody.appendChild(tr);
     });
 }
+
+
+window.deleteTermoHistory = async function(index) {
+    const item = termosData[index];
+    if (!item) {
+        showCustomAlert('Este registro não foi encontrado no histórico.', 'warning');
+        return;
+    }
+
+    const label = item.ticket ? `Ticket ${item.ticket}` : (item.nome || 'este termo');
+    if (!confirm(`Excluir ${label} permanentemente do histórico de termos? Esta ação não altera o status do aparelho no estoque.`)) return;
+
+    const removed = termosData.splice(index, 1)[0];
+    try {
+        await saveToTermosTXTFile();
+        await saveToTermosCSVFile();
+        const totalPages = Math.max(1, Math.ceil(termosData.filter(term => {
+            const q = normalizeText(inputSearchTermos ? inputSearchTermos.value : '');
+            return !q || normalizeText([term.ticket, term.nome, term.matricula, term.marcaModelo, term.sn, term.imei1, term.local, term.cc].join(' ')).includes(q);
+        }).length / TERMOS_PER_PAGE));
+        currentTermosPage = Math.min(currentTermosPage, totalPages);
+        renderTermosTable();
+        if (typeof renderUsersView === 'function') renderUsersView();
+        showCustomAlert('Termo removido do histórico com sucesso.', 'success');
+    } catch (error) {
+        termosData.splice(index, 0, removed);
+        try {
+            await saveToTermosTXTFile();
+            await saveToTermosCSVFile();
+        } catch (rollbackError) {
+            console.error('Falha ao restaurar os arquivos do histórico:', rollbackError);
+        }
+        renderTermosTable();
+        console.error('Erro ao excluir termo do histórico:', error);
+        showCustomAlert(`Não foi possível excluir o termo: ${error.message}`, 'error');
+    }
+};
 
 document.getElementById('btnTermosPrev').onclick = function() {
     if(currentTermosPage > 1) { currentTermosPage--; renderTermosTable(); }
