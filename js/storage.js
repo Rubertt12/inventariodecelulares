@@ -209,14 +209,13 @@ async function saveFiltersToJSONFile() {
 async function saveStockData() {
     if (!dirHandle) return;
     try {
-        if (typeof window.auditStockSave === 'function') await window.auditStockSave(stockData);
-        // O nome do arquivo agora é banco.json
+        // Primeiro persiste o estoque; só registra a movimentação depois do sucesso.
         const fileHandle = await dirHandle.getFileHandle('banco.json', { create: true });
-        // Converte todo o array de dados em uma string JSON formatada
         const jsonContent = JSON.stringify(stockData, null, 2);
         const writable = await fileHandle.createWritable();
         await writable.write(jsonContent);
         await writable.close();
+        if (typeof window.auditStockSave === 'function') await window.auditStockSave(stockData);
     } catch (e) {
         console.error('Erro ao salvar o arquivo banco.json:', e);
         showCustomAlert('Não foi possível salvar o banco de dados principal.', 'error');
