@@ -433,10 +433,15 @@ window.openTermoGenerator = function(item, isGenerated) {
         params.append('fTecnico', item.nomeTecnico || '');
         params.append('fModeloTermo', item.modeloTermo || 'A56');
 
-        // NOVO: Salva a lista atual de PDFs gerados no sessionStorage
-        sessionStorage.setItem('currentGeneratedPdfIds', JSON.stringify(generatedPdfIds));
+        // Compartilha os IDs com a aba do gerador sem descarregar o inventário.
+        localStorage.setItem('currentGeneratedPdfIds', JSON.stringify(generatedPdfIds));
+        params.set('fromApp', '1');
 
-        window.location.href = `${baseUrl}?${params.toString()}`;
+        const generatorUrl = `${baseUrl}?${params.toString()}`;
+        const generatorTab = window.open(generatorUrl, '_blank');
+        if (!generatorTab) {
+            showCustomAlert('O navegador bloqueou a nova aba. Permita pop-ups para este site e tente novamente.', 'warning');
+        }
     };
 
     if (isGenerated) {
@@ -757,3 +762,18 @@ window.setModeloTermo = function(modelo) {
     document.getElementById('btnModelo1').classList.toggle('active', modelo === 'A07');
     document.getElementById('btnModelo2').classList.toggle('active', modelo === 'A56');
 };
+
+
+// Recebe os PDFs marcados como gerados na aba do gerador, sem recarregar o inventário.
+window.addEventListener('storage', async (event) => {
+    if (event.key !== 'updateGeneratedPdfs' || !event.newValue) return;
+    try {
+        const updatedIds = JSON.parse(event.newValue);
+        if (!Array.isArray(updatedIds)) return;
+        generatedPdfIds = [...new Set([...generatedPdfIds, ...updatedIds])];
+        await saveGeneratedPdfsToJSONFile();
+        renderTermosTable();
+    } catch (error) {
+        console.error('Não foi possível sincronizar os termos gerados:', error);
+    }
+});
