@@ -689,13 +689,20 @@
             <div class="settings-tab-content" id="tab-filters">
                 <div class="grid-cadastro">
                     <div>
-                        <p class="extracted-inline-style-61">Crie filtros personalizados para a tela de estoque. Cada filtro busca por um termo específico em qualquer campo do aparelho (Modelo, SN, IMEI, etc.).</p>
+                        <p class="extracted-inline-style-61">Crie filtros por termo ou por colaborador. O modo colaboradores usa automaticamente os usuários cadastrados e os nomes identificados nos termos de entrega.</p>
+                        <div class="form-group">
+                            <label>Tipo de Filtro</label>
+                            <select id="inputNewFilterType" class="input-field">
+                                <option value="term">Busca por termo</option>
+                                <option value="collaborator">Colaboradores</option>
+                            </select>
+                        </div>
                         <div class="form-group">
                             <label>Nome do Filtro (Ex: "Com Defeito")</label>
                             <input type="text" id="inputNewFilterName" class="input-field" placeholder="Nome que aparecerá no botão" autocomplete="off">
                         </div>
                         <div class="form-group">
-                            <label>Termo de Busca (Ex: "tela quebrada")</label>
+                            <label id="inputNewFilterTermLabel">Termo de Busca (Ex: "tela quebrada")</label>
                             <input type="text" id="inputNewFilterTerm" class="input-field" placeholder="Texto que será buscado" autocomplete="off">
                         </div>
                         <button class="btn extracted-inline-style-62" id="btnAddNewFilter">Adicionar Filtro</button>
