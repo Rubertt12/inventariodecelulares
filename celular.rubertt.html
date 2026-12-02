@@ -333,6 +333,7 @@
 
                     <button class="btn btn-success btn-sm" id="btnApplyBatchEdit">Aplicar Edição</button>
                     <button class="btn btn-sm btn-secondary" id="btnBatchMarkAsEnviado">Marcar Enviados</button>
+                    <button class="btn btn-sm btn-primary" id="btnBatchQueueTerm">Adicionar à fila de termo</button>
                     <button class="btn btn-secondary btn-sm" id="btnCancelBatchEdit">Cancelar</button>
                 </div>
             </div>
@@ -403,6 +404,10 @@
 
     <!-- SEÇÃO 3: TERMOS / SAÍDA -->
     <div id="view-termos" class="view-section">
+        <section class="card term-queue-card" id="termQueueCard">
+            <div class="term-queue-heading"><div><div class="card-title">Fila de vinculação</div><p>Separe vários aparelhos no estoque e vincule um por vez aos respectivos termos.</p></div><span class="term-queue-count" id="termQueueCount">0</span></div>
+            <div class="term-queue-list" id="termQueueList"><span class="term-queue-empty">Nenhum aparelho na fila.</span></div>
+        </section>
         <div class="grid-cadastro">
             <!-- Formulário de Vinculação -->
             <div class="card card-flex">
@@ -1050,6 +1055,7 @@
 <script src="js/storage.js"></script>
 <script src="js/inventory.js"></script>
 <script src="js/terms.js"></script>
+<script src="js/term-queue.js"></script>
 <script src="js/management.js"></script>
 <script src="js/navigation.js"></script>
 <script src="js/import.js"></script>
