@@ -25,6 +25,9 @@ async function loadSharedInventoryFiles() {
   if (error) throw error;
   const files = new Map((data || []).map(row => [row.file_name, row.content]));
   if (!files.size) {
+    // Só inicializa a nuvem a partir de uma pasta local conectada; não cria um inventário vazio
+    // quando um usuário convidado entra antes da migração feita pelo administrador.
+    if (!dirHandle) return false;
     for (const [name, getter] of Object.entries(SHARED_INVENTORY_FILES)) {
       await saveSharedInventoryFile(name, getter());
     }
