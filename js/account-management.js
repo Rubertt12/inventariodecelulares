@@ -7,7 +7,7 @@ const notify=(m,t='success')=>typeof showCustomAlert==='function'?showCustomAler
 let accounts=[];
 function mount(){
  const view=$('view-usuarios');if(!view||$('accountManagementPanel'))return;
- const panel=document.createElement('section');panel.id='accountManagementPanel';panel.className='account-management';panel.innerHTML=`
+ const panel=document.createElement('section');panel.id='accountManagementPanel';panel.className='account-management';panel.hidden=true;panel.innerHTML=`
  <header class="account-management-header"><div><span class="users-eyebrow">ACESSO À PLATAFORMA</span><h2>Contas de acesso</h2><p>Crie e gerencie os logins individuais. Somente administradores podem acessar esta área.</p></div><span class="account-admin-badge">Administrador</span></header>
  <form id="accountCreateForm" class="account-create-form"><label>Nome completo<input id="accountNewName" required maxlength="120" placeholder="Nome do usuário"></label><label>E-mail<input id="accountNewEmail" type="email" required placeholder="usuario@empresa.com"></label><button class="btn" type="submit">＋ Enviar convite</button></form>
  <p class="account-management-note">O usuário receberá um convite por e-mail e definirá a própria senha. Nenhuma senha é criada ou armazenada por você.</p>
