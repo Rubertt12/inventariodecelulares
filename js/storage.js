@@ -83,6 +83,8 @@ async function connectToDirectory(handle) {
     const textGenerated = await fileGenerated.text();
     parseGeneratedJSON(textGenerated);
 
+    if (typeof window.loadAuditLogs === 'function') await window.loadAuditLogs();
+
     updateConnectionStatusUI(true, dirHandle.name);
 
     if (isMigrated) {
@@ -207,6 +209,7 @@ async function saveFiltersToJSONFile() {
 async function saveStockData() {
     if (!dirHandle) return;
     try {
+        if (typeof window.auditStockSave === 'function') await window.auditStockSave(stockData);
         // O nome do arquivo agora é banco.json
         const fileHandle = await dirHandle.getFileHandle('banco.json', { create: true });
         // Converte todo o array de dados em uma string JSON formatada
