@@ -19,7 +19,7 @@
 <script src="/js/auth.js"></script>
 <script>
 document.documentElement.classList.add("auth-pending");
-window.inventoryAuthReady.then(user=>{
+Promise.resolve(window.inventoryAuthReady).then(user=>{
  if(!user){location.replace("/?login&redirect="+encodeURIComponent(location.pathname+location.search));return;}
  document.documentElement.dataset.userRole=user.app_metadata?.role==="admin"?"admin":"user";
  document.documentElement.classList.remove("auth-pending");
