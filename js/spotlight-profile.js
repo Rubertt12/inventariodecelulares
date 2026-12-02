@@ -26,7 +26,7 @@ function updateProfile(){const label=loggedUser;const initial=label.trim().charA
 function toggle(anchor){const opening=pop.hidden;pop.hidden=!opening;if(opening){const r=anchor.getBoundingClientRect();pop.style.top=Math.max(12,Math.min(r.bottom+8,innerHeight-310))+'px';pop.style.left=innerWidth<=900?'auto':Math.max(12,Math.min(r.left,innerWidth-305))+'px';pop.style.right=innerWidth<=900?'12px':'auto';}}
 $('sidebarProfileTrigger').addEventListener('click',e=>toggle(e.currentTarget));$('mobileProfileTrigger').addEventListener('click',e=>toggle(e.currentTarget));
 const logoutButton=$('profileLogoutButton');
-if(logoutButton)logoutButton.addEventListener('click',()=>{sessionStorage.removeItem('inventario_auth');pop.hidden=true;location.replace('/?login');});
+if(logoutButton)logoutButton.addEventListener('click',()=>{pop.hidden=true;if(typeof window.inventorySignOut==='function')window.inventorySignOut();else location.replace('/?login');});
 document.addEventListener('click',e=>{if(!pop.hidden&&!e.target.closest('#profilePopover,#sidebarProfileTrigger,#mobileProfileTrigger'))pop.hidden=true;});updateProfile();
 
 })();
