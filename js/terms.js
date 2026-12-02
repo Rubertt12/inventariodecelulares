@@ -782,12 +782,12 @@ async function applyGeneratedTermsPayload(payload) {
     let stockChanged = false;
     const processedStockIds = new Set();
 
-    // A geração do PDF em lote também efetiva o vínculo de saída no estoque,
+    // A geração do PDF individual ou em lote efetiva o vínculo de saída no estoque,
     // seguindo o mesmo estado usado pelo fluxo manual "Vincular Termo / Saída".
     const normalizeIdentifier = value => String(value || '').trim().toUpperCase().replace(/\\s+/g, '');
     const batchTerms = Array.isArray(payload?.terms) ? payload.terms : [];
     batchTerms.forEach(term => {
-        if (!term || term.origemGeracao !== 'lote') return;
+        if (!term || !['lote', 'individual'].includes(term.origemGeracao)) return;
         const imei1 = normalizeIdentifier(term.imei1);
         const imei2 = normalizeIdentifier(term.imei2);
         const serial = normalizeIdentifier(term.sn || term.serie);
