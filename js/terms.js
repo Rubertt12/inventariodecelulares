@@ -1,6 +1,10 @@
 /* Módulo 4/7 — extraído de app.js. Ordem de carregamento obrigatória. */
 // --- TERMOS ---
 let isSavingTermo = false;
+
+function getGeneratedTermId(ticket, serial) {
+    return `${String(ticket ?? '').trim().toUpperCase()}:${String(serial ?? '').trim().toUpperCase()}`;
+}
 function renderSelectStockOptions() {
     devicesDataList.innerHTML = ''; // Limpa a datalist
     stockData.forEach(item => {
@@ -277,7 +281,7 @@ btnExportNewTermos.addEventListener('click', () => {
     const newTermos = termosData.slice(0, newCount);
 
     const finalNewTermos = newTermos.filter(item => {
-        const identifier = `${item.ticket}:${item.sn}`;
+        const identifier = getGeneratedTermId(item.ticket, item.sn);
         return !generatedPdfIds.includes(identifier);
     });
 
@@ -768,7 +772,8 @@ window.setModeloTermo = function(modelo) {
 window.addEventListener('storage', async (event) => {
     if (event.key !== 'updateGeneratedPdfs' || !event.newValue) return;
     try {
-        const updatedIds = JSON.parse(event.newValue);
+        const payload = JSON.parse(event.newValue);
+        const updatedIds = Array.isArray(payload) ? payload : payload?.ids;
         if (!Array.isArray(updatedIds)) return;
         generatedPdfIds = [...new Set([...generatedPdfIds, ...updatedIds])];
         await saveGeneratedPdfsToJSONFile();
