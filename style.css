@@ -3435,3 +3435,22 @@ body.dock-layout .menu-item svg {
         min-width: 62px !important;
     }
 }
+
+/* Pesquisa geral em Configurações > Filtros */
+.universal-filter-search{margin:0 0 24px;padding:20px;border:1px solid var(--border-color,#dce2e8);border-radius:14px;background:var(--card-bg,#fff);box-shadow:0 2px 10px rgba(15,23,42,.04)}
+.universal-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+.universal-filter-heading h3{margin:0 0 5px;font-size:16px;color:var(--text-color,inherit)}
+.universal-filter-heading p{margin:0;color:var(--text-secondary,#64748b);font-size:13px;line-height:1.5}
+.universal-filter-heading>span{font-size:30px;color:var(--accent-color,#087e8b)}
+#settingsUniversalSearchInput{width:100%;box-sizing:border-box;min-height:44px;padding:10px 13px;border:1px solid var(--input-border,#cbd5e1);border-radius:9px;background:var(--input-bg,#fff);color:var(--text-color,inherit);font:inherit;outline:none}
+#settingsUniversalSearchInput:focus{border-color:var(--accent-color,#087e8b);box-shadow:0 0 0 3px var(--accent-color-subtle,rgba(8,126,139,.12))}
+.universal-filter-results{display:grid;gap:8px;margin-top:14px}
+.universal-filter-group-title{margin:10px 0 2px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-secondary,#64748b)}
+.universal-filter-result{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 13px;border:1px solid var(--border-color,#e2e8f0);border-radius:10px;background:var(--surface-bg,#f8fafc);color:var(--text-color,inherit);text-align:left;cursor:pointer}
+.universal-filter-result:hover,.universal-filter-result:focus-visible{border-color:var(--accent-color,#087e8b);background:var(--accent-color-subtle,rgba(8,126,139,.08));outline:none}
+.universal-filter-result-copy{display:grid;gap:3px;min-width:0}
+.universal-filter-result-copy strong{font-size:13px}
+.universal-filter-result-copy small{font-size:11px;color:var(--text-secondary,#64748b);overflow-wrap:anywhere}
+.universal-filter-result-tag{flex:none;font-size:9px;font-weight:700;letter-spacing:.05em;color:var(--accent-color,#087e8b)}
+.universal-filter-hint{margin:0;padding:12px;color:var(--text-secondary,#64748b);font-size:13px}
+@media(max-width:600px){.universal-filter-search{padding:14px}.universal-filter-result{align-items:flex-start}.universal-filter-result-tag{padding-top:2px}}
