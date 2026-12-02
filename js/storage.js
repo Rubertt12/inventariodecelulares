@@ -515,11 +515,22 @@ function getFilteredStock() {
             filtered = filtered.filter(item => item.status === 'Enviado');
         } else {
             // NOVO: Verifica se é um filtro personalizado
-            const customFilter = customFilters.find(f => f.name === currentLocationFilter);
-            if (customFilter) {
-                const customTerm = normalizeText(customFilter.term);
-                // Busca o termo do filtro personalizado em todos os campos do item
-                filtered = filtered.filter(item => Object.values(item).some(val => normalizeText(val).includes(customTerm)));
+            if (currentLocationFilter.startsWith('__collaborator__:')) {
+                const collaboratorKey = currentLocationFilter.slice('__collaborator__:'.length);
+                const [keyType, rawValue] = collaboratorKey.split(':', 2);
+                const selectedValue = normalizeText(rawValue || '');
+                filtered = filtered.filter(item => {
+                    const delivery = item.entrega || {};
+                    if (item.status !== 'Entregue' && item.status !== 'Enviado') return false;
+                    if (keyType === 'mat') return normalizeText(delivery.matricula) === selectedValue;
+                    return normalizeText(delivery.nome) === selectedValue;
+                });
+            } else {
+                const customFilter = customFilters.find(f => f.name === currentLocationFilter);
+                if (customFilter && customFilter.type !== 'collaborator') {
+                    const customTerm = normalizeText(customFilter.term || '');
+                    filtered = filtered.filter(item => Object.values(item).some(val => normalizeText(val).includes(customTerm)));
+                }
             }
         }
     }
