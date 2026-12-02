@@ -779,6 +779,69 @@ async function applyGeneratedTermsPayload(payload) {
 
     const incomingTerms = Array.isArray(payload?.terms) ? payload.terms : [];
     let termsChanged = false;
+    let stockChanged = false;
+    const processedStockIds = new Set();
+
+    // A geração do PDF em lote também efetiva o vínculo de saída no estoque,
+    // seguindo o mesmo estado usado pelo fluxo manual "Vincular Termo / Saída".
+    const normalizeIdentifier = value => String(value || '').trim().toUpperCase().replace(/\\s+/g, '');
+    const batchTerms = Array.isArray(payload?.terms) ? payload.terms : [];
+    batchTerms.forEach(term => {
+        if (!term || term.origemGeracao !== 'lote') return;
+        const imei1 = normalizeIdentifier(term.imei1);
+        const imei2 = normalizeIdentifier(term.imei2);
+        const serial = normalizeIdentifier(term.sn || term.serie);
+        if (!imei1 && !imei2 && !serial) return;
+
+        const candidates = stockData.filter(item => {
+            const itemImei1 = normalizeIdentifier(item.imei1);
+            const itemImei2 = normalizeIdentifier(item.imei2);
+            const itemSerial = normalizeIdentifier(item.sn);
+            return (imei1 && (imei1 === itemImei1 || imei1 === itemImei2)) ||
+                (imei2 && (imei2 === itemImei1 || imei2 === itemImei2)) ||
+                (serial && serial === itemSerial);
+        });
+        if (candidates.length !== 1) {
+            console.warn('Saída automática ignorada: identificadores não localizaram um único aparelho.', { term, matches: candidates.length });
+            return;
+        }
+
+        const item = candidates[0];
+        const itemImei1 = normalizeIdentifier(item.imei1);
+        const itemImei2 = normalizeIdentifier(item.imei2);
+        const itemSerial = normalizeIdentifier(item.sn);
+        const identifiersMatch =
+            (!imei1 || imei1 === itemImei1 || imei1 === itemImei2) &&
+            (!imei2 || imei2 === itemImei1 || imei2 === itemImei2) &&
+            (!serial || serial === itemSerial);
+        if (!identifiersMatch || processedStockIds.has(item.id)) {
+            console.warn('Saída automática ignorada: identificadores divergentes ou aparelho repetido.', term);
+            return;
+        }
+
+        const ticket = String(term.ticket || '').trim();
+        if (item.status === 'Entregue' && item.entrega?.ticket && item.entrega.ticket !== ticket) {
+            console.warn('Saída automática ignorada: aparelho já possui outro vínculo ativo.', { item, term });
+            return;
+        }
+
+        const local = String(term.local ?? term.localidade ?? '');
+        item.status = 'Entregue';
+        item.localidade = local;
+        item.entrega = {
+            ...(item.entrega || {}),
+            nome: String(term.nome || '').trim(),
+            matricula: String(term.matricula || '').trim(),
+            cc: String(term.cc || '').trim(),
+            localidade: local,
+            ticket,
+            nomeTecnico: String(term.nomeTecnico || '').trim(),
+            dataEntrega: term.pdfGeradoEm || new Date().toISOString()
+        };
+        if (item.dataDevolucao) item.dataDevolucao = null;
+        processedStockIds.add(item.id);
+        stockChanged = true;
+    });
 
     incomingTerms.forEach(term => {
         if (!term || typeof term !== 'object') return;
@@ -818,6 +881,10 @@ async function applyGeneratedTermsPayload(payload) {
         if (typeof renderUsersView === 'function') renderUsersView();
     }
 
+    if (stockChanged) {
+        await saveStockData();
+        renderAllUI();
+    }
     if (Array.isArray(updatedIds)) await saveGeneratedPdfsToJSONFile();
     renderTermosTable();
 }
