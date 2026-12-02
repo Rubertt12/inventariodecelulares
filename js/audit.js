@@ -63,7 +63,7 @@
         sn: item.sn || '',
         imei1: item.imei1 || '',
         imei2: item.imei2 || '',
-        colaborador,
+        colaborador: collaborator,
         matricula: details.matricula || '',
         centroCusto: details.centroCusto || '',
         ticket: details.ticket || ''
