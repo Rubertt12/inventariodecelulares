@@ -434,24 +434,35 @@ function initializeDockPreview() {
         const titleText = menuItem.querySelector('.menu-item-text').textContent;
         let contentHTML = '';
 
-        let viewName = null;
-        const onclickAttr = menuItem.getAttribute('onclick');
+        // A navegação usa data-inline-click, então identificamos a página pelo ID do atalho.
+        const viewByMenuId = {
+            'menu-dashboard': 'dashboard',
+            'menu-cadastro': 'cadastro',
+            'menu-estoque': 'estoque',
+            'menu-estoque-usados': 'estoque-usados',
+            'menu-termos': 'termos',
+            'menu-usuarios': 'usuarios',
+            'menu-configuracoes': 'configuracoes'
+        };
+        const viewName = viewByMenuId[menuItem.id] || null;
+        const viewElement = viewName ? document.getElementById(`view-${viewName}`) : null;
 
-        if (onclickAttr && onclickAttr.includes('switchView')) {
-            viewName = onclickAttr.match(/switchView\('([^']+)'\)/)[1];
-            const viewElement = document.getElementById(`view-${viewName}`);
-            if (viewElement) {
-                const clone = viewElement.cloneNode(true);
-                clone.id = '';
-                clone.querySelectorAll('script').forEach(s => s.remove());
-                contentHTML = `<div class="dock-preview-content">${clone.outerHTML}</div>`;
-            }
+        if (viewElement) {
+            const clone = viewElement.cloneNode(true);
+            clone.id = '';
+            clone.querySelectorAll('script').forEach(script => script.remove());
+            clone.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+            clone.querySelectorAll('button, input, select, textarea, a').forEach(element => {
+                element.removeAttribute('onclick');
+                element.setAttribute('tabindex', '-1');
+            });
+            contentHTML = `<div class="dock-preview-content">${clone.outerHTML}</div>`;
         } else {
             contentHTML = `
                 <div class="simple-preview">
-                    ${menuItem.querySelector('svg').outerHTML}
+                    ${menuItem.querySelector('svg')?.outerHTML || ''}
                     <h3>${titleText}</h3>
-                    <p>Abre uma página dedicada.</p>
+                    <p>Atalho do sistema</p>
                 </div>`;
         }
 
