@@ -141,6 +141,7 @@ btnSaveTermo.addEventListener('click', async (event) => {
         if (typeof renderUsersView === 'function') renderUsersView();
 
         clearTermoForm();
+        window.dispatchEvent(new CustomEvent('termo:salvo', { detail: { itemId: selectedId } }));
         renderAllUI();
         showCustomAlert('Dispositivo vinculado e marcado como "Entregue" com sucesso!', 'success');
     } catch (error) {
