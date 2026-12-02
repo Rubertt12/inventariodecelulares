@@ -527,3 +527,33 @@ body.preview-only .panel{display:none!important}
 body.preview-only .preview-area{box-sizing:border-box;width:100%;height:auto;min-height:100vh;overflow:visible;border-radius:0;padding:12px}
 body.preview-only .page{box-sizing:border-box;width:min(210mm,calc(100vw - 24px));min-height:297mm;margin:0 auto;padding:clamp(18px,3vw,49px);box-shadow:0 3px 22px rgba(0,0,0,.16);overflow-wrap:anywhere}
 @media(max-width:700px){body.preview-only .preview-area{padding:8px}body.preview-only .page{width:calc(100vw - 16px);min-height:calc((100vw - 16px)*1.414);padding:18px 16px;font-size:9.5pt}}
+
+
+/* Importação assistida: valida os aparelhos no estoque antes da geração dos termos. */
+.stock-import-panel{margin:18px 0 22px;padding:16px;border:1px solid #d7e0e8;border-radius:14px;background:#f8fafc;}
+.stock-import-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;}
+.stock-import-heading h3{margin:0 0 5px;font-size:16px;color:#17212b;}
+.stock-import-heading p,.stock-import-hint{margin:0;color:#64748b;font-size:12px;line-height:1.5;}
+.stock-import-mark{flex:none;padding:5px 8px;border-radius:7px;background:#e5eef7;color:#315b7d;font-size:9px;font-weight:800;letter-spacing:.08em;}
+.stock-import-hint{margin:10px 0 12px;}
+.stock-import-summary{margin:10px 0;padding:10px 12px;border-radius:9px;background:#eef3f7;color:#334155;font-size:12px;line-height:1.6;}
+.stock-import-table-wrap{max-height:280px;overflow:auto;border:1px solid #e1e7ed;border-radius:9px;background:#fff;}
+.stock-import-table{min-width:650px;width:100%;font-size:11px;}
+.stock-import-table th{position:sticky;top:0;background:#edf2f7;z-index:1;}
+.stock-import-table td,.stock-import-table th{padding:8px 9px;text-align:left;}
+.stock-import-state{display:inline-flex;padding:4px 7px;border-radius:999px;font-size:10px;font-weight:700;white-space:nowrap;}
+.stock-import-state.ok{background:#dcfce7;color:#166534;}
+.stock-import-state.warn{background:#fef3c7;color:#92400e;}
+.stock-import-state.bad{background:#fee2e2;color:#991b1b;}
+.stock-import-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.stock-import-actions button:disabled{opacity:.45;cursor:not-allowed;}
+.stock-import-divider{display:flex;align-items:center;gap:10px;margin:18px 0;color:#64748b;font-size:11px;}
+.stock-import-divider:before,.stock-import-divider:after{content:"";height:1px;flex:1;background:#dbe3ea;}
+html.dark-mode .stock-import-panel{background:#1d2733;border-color:#344253;}
+html.dark-mode .stock-import-heading h3{color:#f1f5f9;}
+html.dark-mode .stock-import-heading p,html.dark-mode .stock-import-hint,html.dark-mode .stock-import-divider{color:#aab7c5;}
+html.dark-mode .stock-import-summary{background:#263444;color:#dbe5ef;}
+html.dark-mode .stock-import-table-wrap{background:#18222d;border-color:#344253;}
+html.dark-mode .stock-import-table th{background:#263444;}
+html.dark-mode .stock-import-mark{background:#30465a;color:#c5e4ff;}
+@media(max-width:700px){.stock-import-panel{padding:12px;margin:14px 0}.stock-import-heading{gap:8px}.stock-import-heading h3{font-size:14px}.stock-import-actions{display:grid;grid-template-columns:1fr}.stock-import-actions button{width:100%;}}
