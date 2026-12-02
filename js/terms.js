@@ -337,7 +337,7 @@ function renderTermosTable() {
         const originalIndex = termosData.indexOf(item);
 
         // NOVO: Verifica se o termo já teve PDF gerado e adiciona um ícone de check
-        const identifier = `${item.ticket}:${item.sn}`;
+        const identifier = getGeneratedTermId(item.ticket, item.sn);
         const isGenerated = generatedPdfIds.includes(identifier);
         const checkIcon = isGenerated ? `<svg class="check-icon" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg>` : '';
  
