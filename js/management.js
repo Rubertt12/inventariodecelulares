@@ -889,3 +889,24 @@ window.selectDeviceAndSwitchToTermo = function(id) {
     // 4. Dispara o evento 'change' para que a lógica de preenchimento seja executada
     selectDeviceStock.dispatchEvent(new Event('change'));
 };
+
+
+// Restaura a conexão e os dados salvos sempre que a aplicação é aberta/recarregada.
+(function bootstrapInventoryInitialState() {
+    const start = () => {
+        if (window.__inventoryInitialStateStarted) return;
+        window.__inventoryInitialStateStarted = true;
+        loadInitialState().catch(error => {
+            console.error('Falha ao restaurar o inventário salvo:', error);
+            if (typeof showCustomAlert === 'function') {
+                showCustomAlert('Não foi possível reconectar automaticamente ao armazenamento. Verifique a permissão da pasta e tente vinculá-la novamente.', 'warning');
+            }
+            if (typeof setBrandConnectionStatus === 'function') setBrandConnectionStatus('error');
+        });
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start, { once: true });
+    } else {
+        start();
+    }
+})();
