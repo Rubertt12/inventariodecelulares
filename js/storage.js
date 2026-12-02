@@ -1,3 +1,67 @@
+/* Armazenamento compartilhado entre usuários autenticados */
+const SHARED_INVENTORY_FILES = {
+  'banco.json': () => stockData,
+  'termos.json': () => termosData,
+  'models.json': () => phoneModels,
+  'localities.json': () => localities,
+  'filters.json': () => customFilters,
+  'gerados.json': () => generatedPdfIds
+};
+let sharedInventoryChannel = null;
+async function saveSharedInventoryFile(fileName, value) {
+  const client = window.inventorySupabase;
+  if (!client || !window.inventoryCurrentUser) return false;
+  const { error } = await client.from('inventory_shared_files').upsert({
+    file_name: fileName, content: value, updated_at: new Date().toISOString(),
+    updated_by: window.inventoryCurrentUser.id
+  }, { onConflict: 'file_name' });
+  if (error) throw error;
+  return true;
+}
+async function loadSharedInventoryFiles() {
+  const client = window.inventorySupabase;
+  if (!client || !window.inventoryCurrentUser) return false;
+  const { data, error } = await client.from('inventory_shared_files').select('file_name,content,updated_at');
+  if (error) throw error;
+  const files = new Map((data || []).map(row => [row.file_name, row.content]));
+  if (!files.size) {
+    for (const [name, getter] of Object.entries(SHARED_INVENTORY_FILES)) {
+      await saveSharedInventoryFile(name, getter());
+    }
+  } else {
+    if (files.has('banco.json') && Array.isArray(files.get('banco.json'))) stockData = files.get('banco.json');
+    if (files.has('termos.json') && Array.isArray(files.get('termos.json'))) termosData = files.get('termos.json');
+    if (files.has('models.json') && Array.isArray(files.get('models.json'))) phoneModels = files.get('models.json');
+    if (files.has('localities.json') && Array.isArray(files.get('localities.json'))) localities = files.get('localities.json');
+    if (files.has('filters.json') && Array.isArray(files.get('filters.json'))) customFilters = files.get('filters.json');
+    if (files.has('gerados.json') && Array.isArray(files.get('gerados.json'))) generatedPdfIds = files.get('gerados.json');
+  }
+  publishInventoryStockSnapshot();
+  if (!sharedInventoryChannel) {
+    sharedInventoryChannel = client.channel('shared-inventory-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory_shared_files' }, async payload => {
+        const row = payload.new;
+        if (!row?.file_name || row.updated_by === window.inventoryCurrentUser?.id) return;
+        const value = row.content;
+        switch (row.file_name) {
+          case 'banco.json': if (Array.isArray(value)) stockData = value; break;
+          case 'termos.json': if (Array.isArray(value)) termosData = value; break;
+          case 'models.json': if (Array.isArray(value)) phoneModels = value; break;
+          case 'localities.json': if (Array.isArray(value)) localities = value; break;
+          case 'filters.json': if (Array.isArray(value)) customFilters = value; break;
+          case 'gerados.json': if (Array.isArray(value)) generatedPdfIds = value; break;
+          default: return;
+        }
+        publishInventoryStockSnapshot();
+        if (typeof renderAllUI === 'function') renderAllUI();
+        if (typeof renderAllModelSelectors === 'function') renderAllModelSelectors();
+        if (typeof renderAllLocalitySelectors === 'function') renderAllLocalitySelectors();
+        if (typeof renderTermosTable === 'function') renderTermosTable();
+      }).subscribe();
+  }
+  return true;
+}
+
 /* Módulo 2/7 — extraído de app.js. Ordem de carregamento obrigatória. */
 async function connectToDirectory(handle) {
     if (!handle) return false;
@@ -91,6 +155,7 @@ async function connectToDirectory(handle) {
 
     if (typeof window.loadAuditLogs === 'function') await window.loadAuditLogs();
 
+    try { await loadSharedInventoryFiles(); } catch (cloudError) { console.error('Falha ao sincronizar inventário compartilhado:', cloudError); showCustomAlert('Não foi possível sincronizar com a nuvem. Os dados locais foram mantidos.', 'error'); }
     publishInventoryStockSnapshot();
     updateConnectionStatusUI(true, dirHandle.name);
 
@@ -168,8 +233,9 @@ if (btnConnectDirSettings) {
 }
 
 async function saveModelsToJSONFile() {
-    if (!dirHandle) return;
     try {
+        await saveSharedInventoryFile('models.json', phoneModels);
+        if (!dirHandle) return;
         const fileHandle = await dirHandle.getFileHandle('models.json', { create: true });
         const jsonContent = JSON.stringify(phoneModels, null, 2);
         const writable = await fileHandle.createWritable();
@@ -183,8 +249,9 @@ async function saveModelsToJSONFile() {
 }
 
 async function saveLocalitiesToJSONFile() {
-    if (!dirHandle) return;
     try {
+        await saveSharedInventoryFile('localities.json', localities);
+        if (!dirHandle) return;
         const fileHandle = await dirHandle.getFileHandle('localities.json', { create: true });
         const jsonContent = JSON.stringify(localities, null, 2);
         const writable = await fileHandle.createWritable();
@@ -198,8 +265,9 @@ async function saveLocalitiesToJSONFile() {
 }
 
 async function saveFiltersToJSONFile() {
-    if (!dirHandle) return;
     try {
+        await saveSharedInventoryFile('filters.json', customFilters);
+        if (!dirHandle) return;
         const fileHandle = await dirHandle.getFileHandle('filters.json', { create: true });
         const jsonContent = JSON.stringify(customFilters, null, 2);
         const writable = await fileHandle.createWritable();
@@ -234,8 +302,9 @@ function publishInventoryStockSnapshot() {
 }
 
 async function saveStockData() {
-    if (!dirHandle) return;
     try {
+        await saveSharedInventoryFile('banco.json', stockData);
+        if (!dirHandle) { publishInventoryStockSnapshot(); if (typeof window.auditStockSave === 'function') await window.auditStockSave(stockData); return; }
         // Primeiro persiste o estoque; só registra a movimentação depois do sucesso.
         const fileHandle = await dirHandle.getFileHandle('banco.json', { create: true });
         const jsonContent = JSON.stringify(stockData, null, 2);
@@ -252,8 +321,9 @@ async function saveStockData() {
 }
 
 async function saveToTermosTXTFile() {
-    if (!dirHandle) return;
     try {
+        await saveSharedInventoryFile('termos.json', termosData);
+        if (!dirHandle) return;
         const fileHandle = await dirHandle.getFileHandle('termos.txt', { create: true }); // NOVO: Cria o arquivo se não existir
         let txtLines = [];
         txtLines.push("MODELO_TERMO;TICKET;NOME;MATRICULA;LOCAL;MARCA_MODELO;IMEI1;IMEI2;SN;CHIP;CC;TECNICO;");
@@ -299,8 +369,9 @@ async function saveToTermosCSVFile() {
 }
 
 async function saveGeneratedPdfsToJSONFile() {
-    if (!dirHandle) return;
     try {
+        await saveSharedInventoryFile('gerados.json', generatedPdfIds);
+        if (!dirHandle) return;
         const fileHandle = await dirHandle.getFileHandle('gerados.json', { create: true });
         const jsonContent = JSON.stringify(generatedPdfIds, null, 2);
         const writable = await fileHandle.createWritable();
