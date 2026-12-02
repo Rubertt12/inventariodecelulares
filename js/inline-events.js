@@ -105,6 +105,10 @@ savePNG('labelPreview','etiqueta_envio')
 printLabel()
 },
 "handler35": function(event) {
+if (new URLSearchParams(window.location.search).get('fromApp') === '1' && window.opener) {
+    window.close();
+    return;
+}
 window.location.href='celular.rubertt.html'
 },
 "handler36": function(event) {
