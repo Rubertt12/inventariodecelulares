@@ -728,56 +728,95 @@ function initializeUniversalFilterSearch() {
 function renderCustomFilterList() {
     filterList.innerHTML = '';
     customFilters.forEach(filter => {
-        const sanitizedId = filter.name.replace(/[^a-zA-Z0-9]/g, '');
         const li = document.createElement('li');
-        li.className = 'locality-list-item'; // Reutilizando estilo
-        li.id = `filter-item-${sanitizedId}`;
-        li.innerHTML = `
-            <span>
-                <strong>${filter.name}</strong>
-                <br><small class="extracted-app-style-37">Busca por: "${filter.term}"</small>
-            </span>
-            <button class="btn btn-danger btn-sm" onclick="removeFilter('${filter.name}')">Remover</button>
-        `;
+        li.className = 'locality-list-item';
+        const info = document.createElement('span');
+        const title = document.createElement('strong');
+        title.textContent = filter.name;
+        const detail = document.createElement('small');
+        detail.className = 'extracted-app-style-37';
+        detail.textContent = filter.type === 'collaborator' ? 'Filtro dinâmico: colaboradores cadastrados' : `Busca por: "${filter.term || ''}"`;
+        info.append(title, document.createElement('br'), detail);
+        const remove = document.createElement('button');
+        remove.className = 'btn btn-danger btn-sm';
+        remove.textContent = 'Remover';
+        remove.addEventListener('click', () => window.removeFilter(filter.name));
+        li.append(info, remove);
         filterList.appendChild(li);
     });
 }
 
 function renderCustomFilterButtons() {
     customFiltersContainer.innerHTML = '';
-    // Itera sobre os filtros personalizados e cria um botão para cada um
     customFilters.forEach(filter => {
+        if (filter.type === 'collaborator') {
+            const users = typeof window.getInventoryUsers === 'function' ? window.getInventoryUsers() : [];
+            users.forEach(user => {
+                const button = document.createElement('button');
+                button.className = 'btn-filter';
+                button.dataset.filter = `__collaborator__:${user.matricula ? 'mat:' + user.matricula : 'nome:' + user.nome}`;
+                button.textContent = user.nome || user.matricula || 'Colaborador';
+                button.title = [user.matricula && `Matrícula: ${user.matricula}`, user.cc && `CC: ${user.cc}`].filter(Boolean).join(' • ');
+                customFiltersContainer.appendChild(button);
+            });
+            if (!users.length) {
+                const empty = document.createElement('span');
+                empty.className = 'filter-empty-hint';
+                empty.textContent = 'Nenhum colaborador cadastrado';
+                customFiltersContainer.appendChild(empty);
+            }
+            return;
+        }
         const button = document.createElement('button');
         button.className = 'btn-filter';
         button.dataset.filter = filter.name;
         button.textContent = filter.name;
-        // Adiciona o listener de clique diretamente ao novo botão
-        button.addEventListener('click', () => activateFilter(button));
         customFiltersContainer.appendChild(button);
     });
 }
 
+const filterTypeInput = document.getElementById('inputNewFilterType');
+const filterTermInput = inputNewFilterTerm;
+const filterTermLabel = document.getElementById('inputNewFilterTermLabel');
+function syncCustomFilterTypeFields() {
+    const isCollaborator = filterTypeInput?.value === 'collaborator';
+    if (filterTermInput) {
+        filterTermInput.disabled = isCollaborator;
+        filterTermInput.required = !isCollaborator;
+        filterTermInput.placeholder = isCollaborator ? 'Não necessário para este tipo' : 'Texto que será buscado';
+        if (isCollaborator) filterTermInput.value = '';
+    }
+    if (filterTermLabel) filterTermLabel.textContent = isCollaborator ? 'Termo de busca (não utilizado)' : 'Termo de Busca (Ex: "tela quebrada")';
+}
+filterTypeInput?.addEventListener('change', syncCustomFilterTypeFields);
+syncCustomFilterTypeFields();
+
 btnAddNewFilter.addEventListener('click', async () => {
     const name = inputNewFilterName.value.trim();
+    const type = filterTypeInput?.value || 'term';
     const term = inputNewFilterTerm.value.trim();
 
-    if (!name || !term) {
-        showCustomAlert('Preencha o nome e o termo de busca do filtro.', 'warning');
+    if (!name || (type !== 'collaborator' && !term)) {
+        showCustomAlert(type === 'collaborator' ? 'Informe o nome do filtro.' : 'Preencha o nome e o termo de busca do filtro.', 'warning');
         return;
     }
     if (customFilters.some(f => f.name.toLowerCase() === name.toLowerCase())) {
         showCustomAlert('Já existe um filtro com este nome.', 'error');
         return;
     }
-
-    customFilters.push({ name, term });
+    if (type === 'collaborator' && !customFilters.some(f => f.type === 'collaborator')) {
+        // Mantém apenas um grupo dinâmico de colaboradores para evitar botões duplicados.
+        customFilters = customFilters.filter(f => f.type !== 'collaborator');
+    }
+    customFilters.push(type === 'collaborator' ? { name, type } : { name, term, type: 'term' });
     customFilters.sort((a, b) => a.name.localeCompare(b.name));
     await saveFiltersToJSONFile();
-
     renderCustomFilterList();
     renderCustomFilterButtons();
     inputNewFilterName.value = '';
     inputNewFilterTerm.value = '';
+    if (filterTypeInput) filterTypeInput.value = 'term';
+    syncCustomFilterTypeFields();
     showCustomAlert(`Filtro "${name}" adicionado com sucesso!`, 'success');
 });
 
