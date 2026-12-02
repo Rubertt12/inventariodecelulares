@@ -23,6 +23,94 @@
     await writable.close();
   }
 
+  function migrateExistingStockToAudit() {
+    const stock = Array.isArray(stockData) ? stockData : [];
+    const known = new Set(auditLogs.map(log => [
+      String(log.itemId ?? ''),
+      String(log.tipo || ''),
+      String(log.data || ''),
+      String(log.colaborador || log.aparelho || '')
+    ].join('|')));
+    const migrated = [];
+    const add = (item, tipo, descricao, date, details = {}) => {
+      const timestamp = date ? new Date(date).toISOString() : '';
+      const collaborator = details.colaborador || '';
+      const key = [String(item.id ?? ''), tipo, timestamp, collaborator || getItemLabel(item)].join('|');
+      if (known.has(key)) return;
+      known.add(key);
+      migrated.push({
+        id: 'legacy-' + (item.id ?? 'sem-id') + '-' + tipo.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + migrated.length,
+        data: timestamp,
+        usuario: details.usuario || 'Histórico anterior à auditoria',
+        tipo,
+        descricao,
+        statusAnterior: details.statusAnterior || '',
+        statusAtual: details.statusAtual || item.status || '',
+        aparelho: getItemLabel(item),
+        itemId: item.id ?? null,
+        modelo: item.modelo || '',
+        sn: item.sn || '',
+        imei1: item.imei1 || '',
+        imei2: item.imei2 || '',
+        colaborador,
+        matricula: details.matricula || '',
+        centroCusto: details.centroCusto || '',
+        ticket: details.ticket || ''
+      });
+    };
+
+    stock.forEach(item => {
+      add(item, 'Cadastro', 'Aparelho já existente no inventário (registro recuperado)', item.dataEntrada || null, { statusAtual: item.status || 'Disponível' });
+
+      (Array.isArray(item.history) ? item.history : []).forEach(delivery => {
+        const who = delivery.nome || delivery.nome_colaborador || '';
+        add(item, 'Entrega', 'Entrega anterior recuperada do histórico do aparelho' + (who ? ' para ' + who : ''), delivery.dataEntrega || delivery.data || null, {
+          colaborador: who,
+          matricula: delivery.matricula || '',
+          centroCusto: delivery.cc || delivery.centro_custo || '',
+          ticket: delivery.ticket || '',
+          statusAnterior: 'Disponível',
+          statusAtual: 'Entregue'
+        });
+        if (delivery.dataDevolucao || delivery.data_devolucao) {
+          add(item, 'Devolução', 'Devolução anterior recuperada do histórico do aparelho', delivery.dataDevolucao || delivery.data_devolucao, {
+            colaborador: who,
+            matricula: delivery.matricula || '',
+            centroCusto: delivery.cc || delivery.centro_custo || '',
+            ticket: delivery.ticket || '',
+            statusAnterior: 'Entregue',
+            statusAtual: 'Devolvido'
+          });
+        }
+      });
+
+      if (item.dataEnvio) add(item, 'Envio', 'Envio recuperado dos dados atuais do aparelho', item.dataEnvio, { statusAnterior: 'Disponível', statusAtual: 'Enviado' });
+      if (item.dataDevolucao) add(item, 'Devolução', 'Devolução recuperada dos dados atuais do aparelho', item.dataDevolucao, { statusAnterior: 'Entregue', statusAtual: 'Devolvido' });
+      if (item.status === 'Entregue' && item.entrega) {
+        const delivery = item.entrega;
+        add(item, 'Entrega', 'Entrega atual recuperada dos dados do aparelho' + (delivery.nome ? ' para ' + delivery.nome : ''), delivery.dataEntrega || null, {
+          colaborador: delivery.nome || '',
+          matricula: delivery.matricula || '',
+          centroCusto: delivery.cc || '',
+          ticket: delivery.ticket || '',
+          usuario: delivery.nomeTecnico || '',
+          statusAnterior: 'Disponível',
+          statusAtual: 'Entregue'
+        });
+      }
+    });
+
+    if (migrated.length) {
+      auditLogs = migrated.concat(auditLogs);
+      return writeLogs().then(() => migrated.length).catch(error => {
+        auditLogs = auditLogs.slice(migrated.length);
+        console.error('Falha ao migrar histórico existente para movimentacoes.json:', error);
+        throw error;
+      });
+    }
+    return Promise.resolve(0);
+  }
+
   window.loadAuditLogs = async function () {
     auditLogs = [];
     if (typeof dirHandle !== 'undefined' && dirHandle) {
@@ -38,6 +126,14 @@
         console.error('Falha ao carregar movimentacoes.json:', error);
         if (typeof showCustomAlert === 'function') showCustomAlert('Não foi possível ler o arquivo de auditoria. O estoque foi preservado.', 'warning');
       }
+    }
+    try {
+      const migratedCount = await migrateExistingStockToAudit();
+      if (migratedCount && typeof showCustomAlert === 'function') {
+        showCustomAlert(migratedCount + ' registros anteriores recuperados para o relatório de movimentações.', 'success');
+      }
+    } catch (error) {
+      if (typeof showCustomAlert === 'function') showCustomAlert('O histórico anterior foi identificado, mas não pôde ser salvo em movimentacoes.json. Verifique a permissão da pasta.', 'error');
     }
     previousStockSnapshot = clone(Array.isArray(stockData) ? stockData : []);
     initialized = true;
