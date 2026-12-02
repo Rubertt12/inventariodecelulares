@@ -82,6 +82,8 @@ async function connectToDirectory(handle) {
     const fileGenerated = await fileHandleGenerated.getFile();
     const textGenerated = await fileGenerated.text();
     parseGeneratedJSON(textGenerated);
+    // Carrega exclusões antes de reaplicar qualquer lote antigo de PDFs.
+    if (typeof window.loadDeletedTermHistory === 'function') await window.loadDeletedTermHistory();
     // Recupera também lotes gerados enquanto o inventário estava fechado.
     if (typeof window.syncGeneratedTermsFromStorage === 'function') {
         await window.syncGeneratedTermsFromStorage();
