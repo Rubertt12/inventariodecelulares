@@ -135,6 +135,7 @@ function renderAllUI() {
     renderTabVisibilitySettings(); // NOVO
     renderTermosTable();
     renderCustomFilterList();
+    renderCustomFilterButtons(); // Mantém os botões do estoque sincronizados após carregar filtros do armazenamento.
     renderUsedStockTable();
     renderDashboard();
 }
