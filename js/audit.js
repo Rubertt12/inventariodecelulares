@@ -173,7 +173,7 @@
         continue;
       }
       if ((old.status || '') !== (item.status || '')) {
-        const type = item.status === 'Enviado' ? 'Envio' : item.status === 'Entregue' ? 'Entrega' : item.status === 'Devolvido' ? 'Devolução' : 'Alteração de status';
+        const type = old.status === 'Entregue' && item.status === 'Disponível' ? 'Reversão de entrega' : item.status === 'Enviado' ? 'Envio' : item.status === 'Entregue' ? 'Entrega' : item.status === 'Devolvido' ? 'Devolução' : 'Alteração de status';
         changes.push({ tipo: type, descricao: 'Status alterado de ' + (old.status || '—') + ' para ' + (item.status || '—'), anterior: old.status || '', atual: item.status || '', item });
       }
       const ignored = new Set(['status', 'dataEnvio', 'dataDevolucao', 'entrega', 'history']);
@@ -202,7 +202,11 @@
         modelo: change.item?.modelo || '',
         sn: change.item?.sn || '',
         imei1: change.item?.imei1 || '',
-        imei2: change.item?.imei2 || ''
+        imei2: change.item?.imei2 || '',
+        colaborador: change.item?.entrega?.nome || '',
+        matricula: change.item?.entrega?.matricula || '',
+        centroCusto: change.item?.entrega?.cc || '',
+        ticket: change.item?.entrega?.ticket || ''
       }));
       auditLogs = entries.concat(auditLogs);
       try {
@@ -250,7 +254,18 @@
     }
   }
 
+  function renderRecentActivity() {
+    const list = document.getElementById('recentActivityList');
+    if (!list) return;
+    const recent = auditLogs.slice(0, 6);
+    list.innerHTML = recent.length ? recent.map(log => {
+      const date = log.data ? new Date(log.data).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
+      return '<li class="recent-activity-item"><div class="activity-icon">' + safeText(log.tipo || 'Atividade') + '</div><div class="activity-details"><p>' + safeText(log.descricao || log.tipo || 'Movimentação registrada') + '</p><small>' + safeText(log.aparelho || 'Aparelho') + (log.ticket ? ' · Ticket ' + safeText(log.ticket) : '') + '</small></div><span class="activity-time">' + safeText(date) + '</span></li>';
+    }).join('') : '<li class="activity-placeholder"><p>Nenhuma atividade recente para exibir.</p></li>';
+  }
+
   function renderAuditLogs() {
+    renderRecentActivity();
     const body = document.getElementById('auditTableBody');
     const count = document.getElementById('auditCount');
     if (!body) return;
@@ -283,7 +298,7 @@
     const view = document.createElement('section');
     view.id = 'view-auditoria';
     view.className = 'view-section';
-    view.innerHTML = '<div class="dashboard-header"><h1 class="dashboard-title">Histórico de movimentações</h1><p class="dashboard-subtitle">Registro de inclusões, edições, envios, entregas, devoluções e exclusões.</p></div><div class="card card-flex"><div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><strong id="auditCount">0 movimentações</strong><button class="btn btn-secondary btn-sm" id="btnExportAudit">Baixar relatório Excel</button></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><input class="input-field" id="auditSearch" placeholder="Buscar usuário, aparelho, SN ou IMEI..." style="flex:1;min-width:220px"><select class="input-field" id="auditType" style="max-width:220px"><option value="">Todas as operações</option><option>Cadastro</option><option>Edição</option><option>Envio</option><option>Entrega</option><option>Devolução</option><option>Alteração de status</option><option>Exclusão</option></select></div><div style="overflow:auto"><table class="data-table" style="width:100%;min-width:720px"><thead><tr><th>Data/hora</th><th>Usuário</th><th>Operação</th><th>Descrição</th><th>Aparelho</th></tr></thead><tbody id="auditTableBody"><tr><td colspan="5">Conecte a pasta do inventário para carregar o histórico.</td></tr></tbody></table></div></div>';
+    view.innerHTML = '<div class="dashboard-header"><h1 class="dashboard-title">Histórico de movimentações</h1><p class="dashboard-subtitle">Registro de inclusões, edições, envios, entregas, devoluções e exclusões.</p></div><div class="card card-flex"><div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><strong id="auditCount">0 movimentações</strong><button class="btn btn-secondary btn-sm" id="btnExportAudit">Baixar relatório Excel</button></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><input class="input-field" id="auditSearch" placeholder="Buscar usuário, aparelho, SN ou IMEI..." style="flex:1;min-width:220px"><select class="input-field" id="auditType" style="max-width:220px"><option value="">Todas as operações</option><option>Cadastro</option><option>Edição</option><option>Envio</option><option>Entrega</option><option>Devolução</option><option>Alteração de status</option><option>Reversão de entrega</option><option>Exclusão</option></select></div><div style="overflow:auto"><table class="data-table" style="width:100%;min-width:720px"><thead><tr><th>Data/hora</th><th>Usuário</th><th>Operação</th><th>Descrição</th><th>Aparelho</th></tr></thead><tbody id="auditTableBody"><tr><td colspan="5">Conecte a pasta do inventário para carregar o histórico.</td></tr></tbody></table></div></div>';
     main.appendChild(view);
     document.getElementById('btnExportAudit').addEventListener('click', exportAudit);
     document.getElementById('auditSearch').addEventListener('input', renderAuditLogs);
