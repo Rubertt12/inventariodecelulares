@@ -844,6 +844,7 @@ document.getElementById("btnClearStockImport")?.addEventListener("click", () => 
 });
 renderStockImportPreview();
 
+/**
  * NOVO: Calcula um hash SHA-256 para o conteúdo de um arquivo.
  * Isso cria uma "assinatura digital" única para cada lote.
  */
