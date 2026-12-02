@@ -1,16 +1,31 @@
 (() => {
     const standaloneQuery = window.matchMedia('(display-mode: standalone)');
-    const isInstalledApp = () =>
+    const minimalUiQuery = window.matchMedia('(display-mode: minimal-ui)');
+    const fullscreenQuery = window.matchMedia('(display-mode: fullscreen)');
+
+    // F11 no navegador normalmente não altera document.fullscreenElement.
+    // Por isso, também identificamos a viewport ocupando praticamente toda a tela.
+    const isBrowserFullscreen = () =>
+        window.innerHeight >= window.screen.height - 48 &&
+        window.innerWidth >= window.screen.width - 48;
+
+    const isAppPresentation = () =>
         standaloneQuery.matches ||
-        window.matchMedia('(display-mode: minimal-ui)').matches ||
-        window.navigator.standalone === true;
+        minimalUiQuery.matches ||
+        fullscreenQuery.matches ||
+        window.navigator.standalone === true ||
+        isBrowserFullscreen();
 
     const syncAppMode = () => {
-        document.body.classList.toggle('pwa-app-mode', isInstalledApp());
+        document.body.classList.toggle('pwa-app-mode', isAppPresentation());
     };
 
     syncAppMode();
-    standaloneQuery.addEventListener?.('change', syncAppMode);
+    [standaloneQuery, minimalUiQuery, fullscreenQuery].forEach(query => {
+        query.addEventListener?.('change', syncAppMode);
+    });
+    window.addEventListener('resize', syncAppMode, { passive: true });
+    document.addEventListener('fullscreenchange', syncAppMode);
 
     const timeNode = document.getElementById('pwaClockTime');
     const dateNode = document.getElementById('pwaClockDate');
