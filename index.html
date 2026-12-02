@@ -148,7 +148,6 @@ html{scroll-behavior:smooth}body{background:#fff;color:var(--ink)}
  <div class="field"><label for="username">E-MAIL</label><input id="username" name="username" type="email" autocomplete="username" required placeholder="seu@email.com"></div>
  <div class="field"><label for="password">SENHA</label><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Digite sua senha"></div>
  <button class="btn" type="submit">Entrar no inventário →</button>
- <button class="btn cta-register" id="bootstrapAdmin" type="button">Primeiro acesso do administrador</button>
  <div class="error" id="loginError" role="alert">E-mail ou senha inválidos.</div><p class="hint">Novas contas são criadas exclusivamente pelo administrador.</p>
  </form>
 </div>
@@ -185,8 +184,8 @@ html{scroll-behavior:smooth}body{background:#fff;color:var(--ink)}
   history.replaceState(null,'',location.pathname+location.search);
   open();
   error.textContent=code==='otp_expired'
-   ?'Este link expirou ou já foi utilizado. Clique em “Primeiro acesso do administrador” para receber um novo e-mail e use somente o link mais recente.'
-   :'Não foi possível validar o link de acesso. Solicite um novo e-mail pelo botão “Primeiro acesso do administrador”.';
+   ?'Este link expirou ou já foi utilizado. Solicite ao administrador um novo acesso.'
+   :'Não foi possível validar o link de acesso. Solicite ao administrador um novo acesso.';
   error.classList.add('show');
  }
  form.addEventListener('submit',async e=>{
@@ -196,15 +195,7 @@ html{scroll-behavior:smooth}body{background:#fff;color:var(--ink)}
   if(authError||!data.user){error.textContent='E-mail ou senha inválidos.';error.classList.add('show');return;}
   location.href=params.get('redirect')?.startsWith('/')&&!params.get('redirect').startsWith('//')?params.get('redirect'):'/celular.rubertt.html';
  });
- document.getElementById('bootstrapAdmin').addEventListener('click',async()=>{
-  const b=document.getElementById('bootstrapAdmin');b.disabled=true;b.textContent='Enviando convite...';
-  try{
-   const result=await window.inventoryAccountApi('bootstrap',{email:'ruberttramires4@gmail.com'});
-   b.textContent=result.recoverySent?'Link reenviado':'Convite enviado';
-   alert(result.recoverySent?'Enviamos um novo link para criar ou redefinir sua senha. Confira o e-mail ruberttramires4@gmail.com.':'Convite enviado para ruberttramires4@gmail.com. Abra o e-mail para concluir o primeiro acesso.');
-  }
-  catch(err){b.disabled=false;b.textContent='Primeiro acesso do administrador';error.textContent=err.message;error.classList.add('show');}
- });
+
  const setup=document.getElementById('passwordSetupOverlay'),setupForm=document.getElementById('passwordSetupForm'),setupError=document.getElementById('passwordSetupError');
  const inviteFlow=()=>{
   const hash=new URLSearchParams(location.hash.replace(/^#/,''));
@@ -212,17 +203,16 @@ html{scroll-behavior:smooth}body{background:#fff;color:var(--ink)}
    ['invite','recovery'].includes(params.get('auth'));
  };
  const showPasswordSetup=()=>{
-  if(!inviteFlow())return;
   setup.classList.add('show');
   document.getElementById('newPassword').focus();
  };
  window.inventorySupabase.auth.onAuthStateChange((event,session)=>{
   if(session?.user && ['SIGNED_IN','INITIAL_SESSION','TOKEN_REFRESHED','PASSWORD_RECOVERY'].includes(event)){
-   if(inviteFlow())showPasswordSetup();
+   if(inviteFlow() || session.user.app_metadata?.must_change_password)showPasswordSetup();
   }
  });
  window.inventoryAuthReady.then(user=>{
-  if(user && inviteFlow())showPasswordSetup();
+  if(user && (inviteFlow() || user.app_metadata?.must_change_password || params.has('forcePassword')))showPasswordSetup();
  });
  setupForm.addEventListener('submit',async e=>{
   e.preventDefault();setupError.classList.remove('show');
@@ -231,10 +221,12 @@ html{scroll-behavior:smooth}body{background:#fff;color:var(--ink)}
   if(p!==c){setupError.textContent='As senhas não conferem.';setupError.classList.add('show');return;}
   const button=setupForm.querySelector('button[type="submit"]');
   button.disabled=true;button.textContent='Salvando senha...';
-  const {error:err}=await window.inventorySupabase.auth.updateUser({password:p});
-  if(err){setupError.textContent=err.message;setupError.classList.add('show');button.disabled=false;button.textContent='Salvar senha e continuar';return;}
-  history.replaceState(null,'',location.pathname);
-  location.replace('/celular.rubertt.html');
+  try{
+   await window.inventoryAccountApi('complete-password-change',{newPassword:p});
+   await window.inventorySupabase.auth.refreshSession();
+   history.replaceState(null,'',location.pathname);
+   location.replace('/celular.rubertt.html');
+  }catch(err){setupError.textContent=err.message;setupError.classList.add('show');button.disabled=false;button.textContent='Salvar senha e continuar';}
  });
 })();
 </script>
