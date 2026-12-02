@@ -29,6 +29,7 @@
     });
     return [...byMatricula.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'}));
   }
+  window.getInventoryUsers = getUsers;
   function renderUsersView(){
     const body=$('usersTableBody');if(!body)return;
     const users=getUsers(),search=norm($('usersSearch')?.value||''),selectedCC=$('usersCostCenterFilter')?.value||'';
