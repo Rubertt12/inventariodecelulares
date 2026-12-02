@@ -127,6 +127,22 @@
 <button type="button" class="mobile-profile-trigger" id="mobileProfileTrigger" aria-label="Abrir perfil"><span class="profile-avatar" id="mobileProfileAvatar">U</span></button><div class="profile-popover" id="profilePopover" hidden><div class="profile-popover-heading"><span class="profile-avatar profile-avatar-large" id="popoverProfileAvatar">U</span><div><strong id="popoverProfileName">Usuário</strong><small>Conta conectada</small></div></div>
 <div class="profile-account-info"><span>Usuário conectado</span><strong id="profileLoginUser">admin</strong><span class="profile-session-status"><i></i> Sessão ativa</span><span class="profile-account-role">Administrador</span></div>
 <button type="button" class="profile-logout-button" id="profileLogoutButton"><span aria-hidden="true">↪</span> Sair do sistema</button></div>
+
+<header class="pwa-appbar" id="pwaAppbar">
+    <a class="pwa-appbar-brand" href="#" aria-label="Página inicial" id="pwaBrandHome">
+        <span class="pwa-appbar-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg></span>
+        <span class="pwa-appbar-brand-name">Inventário<span> de Celulares</span></span>
+    </a>
+    <button type="button" class="pwa-appbar-search" id="pwaSpotlightTrigger" aria-label="Abrir pesquisa Spotlight">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"></circle><path d="m16.5 16.5 4 4"></path></svg>
+        <span>Pesquisar no sistema...</span><kbd>Ctrl K</kbd>
+    </button>
+    <div class="pwa-appbar-clock" aria-label="Data e hora">
+        <strong id="pwaClockTime">--:--</strong>
+        <span id="pwaClockDate">--/--/----</span>
+    </div>
+</header>
+
 <main class="main-content">
 
     <!-- SEÇÃO 0: DASHBOARD -->
@@ -1040,6 +1056,7 @@
     <script src="js/users.js"></script>
     <script src="js/inline-events.js"></script>
 <script src="js/spotlight-profile.js"></script>
+<script src="js/pwa-appbar.js"></script>
 <script src="js/audit.js"></script>
 </body>
 </html>
