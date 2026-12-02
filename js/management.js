@@ -162,8 +162,20 @@ async function loadInitialState() {
         } else {
             setBrandConnectionStatus('error');
         }
+    } else if (window.inventoryCurrentUser && typeof loadSharedInventoryFiles === 'function') {
+        try {
+            setBrandConnectionStatus('loading');
+            await loadSharedInventoryFiles();
+            updateConnectionStatusUI(true, 'Nuvem compartilhada');
+            renderAllUI();
+            setBrandConnectionStatus('connected');
+        } catch (cloudError) {
+            console.error('Erro ao carregar inventário compartilhado:', cloudError);
+            setBrandConnectionStatus('error');
+            showCustomAlert('Não foi possível carregar os dados compartilhados. Tente atualizar a página.', 'error');
+        }
     }
-    // --- NOVO: Renderiza o dashboard no carregamento inicial ---
+    // Renderiza o dashboard após carregar a origem de dados.
     renderDashboard();
 }
 
