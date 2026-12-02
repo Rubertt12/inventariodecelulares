@@ -1,0 +1,202 @@
+/* Auditoria local do inventário — histórico append-only em movimentacoes.json. */
+(function () {
+  'use strict';
+  const LOG_FILE = 'movimentacoes.json';
+  let auditLogs = [];
+  let previousStockSnapshot = [];
+  let initialized = false;
+
+  const clone = value => JSON.parse(JSON.stringify(value ?? null));
+  const norm = value => String(value ?? '').trim();
+  const getActor = () => {
+    const el = document.getElementById('profileLoginUser');
+    return norm(el?.textContent) || norm(localStorage.getItem('inventario_user')) || 'Usuário não identificado';
+  };
+  const getItemLabel = item => [item?.modelo || 'Aparelho', item?.sn ? 'SN ' + item.sn : '', item?.imei1 ? 'IMEI ' + item.imei1 : ''].filter(Boolean).join(' · ');
+  const safeText = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  async function writeLogs() {
+    if (!window.dirHandle) return;
+    const handle = await dirHandle.getFileHandle(LOG_FILE, { create: true });
+    const writable = await handle.createWritable();
+    await writable.write(JSON.stringify(auditLogs, null, 2));
+    await writable.close();
+  }
+
+  window.loadAuditLogs = async function () {
+    auditLogs = [];
+    if (window.dirHandle) {
+      try {
+        const handle = await dirHandle.getFileHandle(LOG_FILE, { create: true });
+        const file = await handle.getFile();
+        const raw = await file.text();
+        if (raw.trim()) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) auditLogs = parsed.filter(entry => entry && typeof entry === 'object');
+        }
+      } catch (error) {
+        console.error('Falha ao carregar movimentacoes.json:', error);
+        if (typeof showCustomAlert === 'function') showCustomAlert('Não foi possível ler o arquivo de auditoria. O estoque foi preservado.', 'warning');
+      }
+    }
+    previousStockSnapshot = clone(Array.isArray(window.stockData) ? stockData : []);
+    initialized = true;
+    renderAuditLogs();
+  };
+
+  window.auditStockSave = async function (currentStock) {
+    const current = clone(Array.isArray(currentStock) ? currentStock : []);
+    if (!initialized) {
+      previousStockSnapshot = current;
+      initialized = true;
+      return;
+    }
+    const before = new Map(previousStockSnapshot.map(item => [String(item.id), item]));
+    const after = new Map(current.map(item => [String(item.id), item]));
+    const changes = [];
+    const now = new Date().toISOString();
+    const actor = getActor();
+
+    for (const [id, item] of after) {
+      const old = before.get(id);
+      if (!old) {
+        changes.push({ tipo: 'Cadastro', descricao: 'Aparelho incluído no inventário', anterior: null, atual: item.status || 'Disponível', item });
+        continue;
+      }
+      if ((old.status || '') !== (item.status || '')) {
+        const type = item.status === 'Enviado' ? 'Envio' : item.status === 'Entregue' ? 'Entrega' : item.status === 'Devolvido' ? 'Devolução' : 'Alteração de status';
+        changes.push({ tipo: type, descricao: 'Status alterado de ' + (old.status || '—') + ' para ' + (item.status || '—'), anterior: old.status || '', atual: item.status || '', item });
+      }
+      const ignored = new Set(['status', 'dataEnvio', 'dataDevolucao', 'entrega', 'history']);
+      const fields = [...new Set([...Object.keys(old), ...Object.keys(item)])].filter(key => !ignored.has(key) && JSON.stringify(old[key]) !== JSON.stringify(item[key]));
+      if (fields.length) changes.push({ tipo: 'Edição', descricao: 'Campos alterados: ' + fields.join(', '), anterior: old.status || '', atual: item.status || '', item });
+      if (JSON.stringify(old.entrega || {}) !== JSON.stringify(item.entrega || {}) && item.status === 'Entregue') {
+        changes.push({ tipo: 'Entrega', descricao: 'Dados de entrega/colaborador atualizados', anterior: old.status || '', atual: item.status || '', item });
+      }
+    }
+    for (const [id, item] of before) {
+      if (!after.has(id)) changes.push({ tipo: 'Exclusão', descricao: 'Aparelho removido do estoque', anterior: item.status || '', atual: 'Removido', item });
+    }
+
+    if (changes.length) {
+      const entries = changes.map(change => ({
+        id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
+        data: now,
+        usuario: actor,
+        tipo: change.tipo,
+        descricao: change.descricao,
+        statusAnterior: change.anterior,
+        statusAtual: change.atual,
+        aparelho: getItemLabel(change.item),
+        itemId: change.item?.id ?? null,
+        modelo: change.item?.modelo || '',
+        sn: change.item?.sn || '',
+        imei1: change.item?.imei1 || '',
+        imei2: change.item?.imei2 || ''
+      }));
+      auditLogs = entries.concat(auditLogs);
+      try { await writeLogs(); }
+      catch (error) { console.error('Não foi possível persistir a auditoria:', error); }
+    }
+    previousStockSnapshot = current;
+    renderAuditLogs();
+  };
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function exportAudit() {
+    const rows = auditLogs.map(log => ({
+      Data: log.data ? new Date(log.data).toLocaleString('pt-BR') : '',
+      Usuário: log.usuario || '',
+      Operação: log.tipo || '',
+      Descrição: log.descricao || '',
+      Aparelho: log.aparelho || '',
+      Modelo: log.modelo || '',
+      SN: log.sn || '',
+      IMEI1: log.imei1 || '',
+      IMEI2: log.imei2 || '',
+      Status_anterior: log.statusAnterior || '',
+      Status_atual: log.statusAtual || ''
+    }));
+    if (window.XLSX) {
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows), 'Movimentações');
+      XLSX.writeFile(book, 'relatorio_movimentacoes.xlsx');
+    } else {
+      const headers = Object.keys(rows[0] || {Data:'',Usuário:'',Operação:'',Descrição:'',Aparelho:'',Modelo:'',SN:'',IMEI1:'',IMEI2:'',Status_anterior:'',Status_atual:''});
+      const csv = '\ufeff' + [headers, ...rows.map(row => headers.map(key => row[key] ?? ''))].map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'relatorio_movimentacoes.csv');
+    }
+  }
+
+  function renderAuditLogs() {
+    const body = document.getElementById('auditTableBody');
+    const count = document.getElementById('auditCount');
+    if (!body) return;
+    const search = norm(document.getElementById('auditSearch')?.value).toLocaleLowerCase('pt-BR');
+    const type = document.getElementById('auditType')?.value || '';
+    const filtered = auditLogs.filter(log => (!type || log.tipo === type) &&
+      (!search || [log.usuario, log.tipo, log.descricao, log.aparelho, log.modelo, log.sn, log.imei1, log.imei2].join(' ').toLocaleLowerCase('pt-BR').includes(search)));
+    if (count) count.textContent = filtered.length + ' movimentação(ões)';
+    body.innerHTML = filtered.length ? filtered.map(log => '<tr><td>' + safeText(log.data ? new Date(log.data).toLocaleString('pt-BR') : '—') + '</td><td>' + safeText(log.usuario || '—') + '</td><td><span class="user-badge">' + safeText(log.tipo || '—') + '</span></td><td>' + safeText(log.descricao || '—') + '</td><td>' + safeText(log.aparelho || '—') + '</td></tr>').join('') : '<tr><td colspan="5" style="text-align:center;padding:24px">Nenhuma movimentação encontrada.</td></tr>';
+  }
+
+  function setupAuditView() {
+    const menu = document.querySelector('.sidebar-menu');
+    const main = document.querySelector('.main-content');
+    if (!menu || !main || document.getElementById('menu-auditoria')) return;
+    const menuItem = document.createElement('li');
+    menuItem.className = 'menu-item';
+    menuItem.id = 'menu-auditoria';
+    menuItem.innerHTML = '<span aria-hidden="true">↻</span><span class="menu-item-text">Movimentações</span>';
+    menuItem.addEventListener('click', () => {
+      document.querySelectorAll('.view-section').forEach(view => view.classList.remove('active'));
+      document.querySelectorAll('.menu-item').forEach(item => item.classList.remove('active'));
+      document.getElementById('view-auditoria').classList.add('active');
+      menuItem.classList.add('active');
+      renderAuditLogs();
+      document.body.classList.remove('mobile-menu-open');
+    });
+    const divider = menu.querySelector('.menu-divider');
+    menu.insertBefore(menuItem, divider || null);
+    const view = document.createElement('section');
+    view.id = 'view-auditoria';
+    view.className = 'view-section';
+    view.innerHTML = '<div class="dashboard-header"><h1 class="dashboard-title">Histórico de movimentações</h1><p class="dashboard-subtitle">Registro de inclusões, edições, envios, entregas, devoluções e exclusões.</p></div><div class="card card-flex"><div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><strong id="auditCount">0 movimentações</strong><button class="btn btn-secondary btn-sm" id="btnExportAudit">Baixar relatório Excel</button></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><input class="input-field" id="auditSearch" placeholder="Buscar usuário, aparelho, SN ou IMEI..." style="flex:1;min-width:220px"><select class="input-field" id="auditType" style="max-width:220px"><option value="">Todas as operações</option><option>Cadastro</option><option>Edição</option><option>Envio</option><option>Entrega</option><option>Devolução</option><option>Alteração de status</option><option>Exclusão</option></select></div><div style="overflow:auto"><table class="data-table" style="width:100%;min-width:720px"><thead><tr><th>Data/hora</th><th>Usuário</th><th>Operação</th><th>Descrição</th><th>Aparelho</th></tr></thead><tbody id="auditTableBody"><tr><td colspan="5">Conecte a pasta do inventário para carregar o histórico.</td></tr></tbody></table></div></div>';
+    main.appendChild(view);
+    document.getElementById('btnExportAudit').addEventListener('click', exportAudit);
+    document.getElementById('auditSearch').addEventListener('input', renderAuditLogs);
+    document.getElementById('auditType').addEventListener('change', renderAuditLogs);
+  }
+
+  function exportStockReport() {
+    const rows = (window.stockData || []).map(item => ({
+      Modelo: item.modelo || '', Localidade: item.localidade || '', IMEI1: item.imei1 || '',
+      IMEI2: item.imei2 || '', SN: item.sn || '', Status: item.status || '',
+      Data_entrada: item.dataEntrada || '', Data_envio: item.dataEnvio || '',
+      Data_devolucao: item.dataDevolucao || '', Colaborador: item.entrega?.nome || '',
+      Matricula: item.entrega?.matricula || '', Centro_de_custo: item.entrega?.cc || '',
+      Ticket: item.entrega?.ticket || ''
+    }));
+    if (window.XLSX) {
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows), 'Estoque completo');
+      XLSX.writeFile(book, 'relatorio_estoque_completo.xlsx');
+    } else {
+      const headers = Object.keys(rows[0] || {Modelo:'',Localidade:'',IMEI1:'',IMEI2:'',SN:'',Status:'',Data_entrada:'',Data_envio:'',Data_devolucao:'',Colaborador:'',Matricula:'',Centro_de_custo:'',Ticket:''});
+      const csv = '\ufeff' + [headers, ...rows.map(row => headers.map(key => row[key] ?? ''))].map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'relatorio_estoque_completo.csv');
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    setupAuditView();
+    document.getElementById('btnExportStockExcel')?.addEventListener('click', exportStockReport);
+  });
+  // Scripts atuais são carregados no fim do body; DOMContentLoaded pode não ter ocorrido ainda.
+  if (document.readyState !== 'loading') setupAuditView();
+})();
