@@ -15,14 +15,14 @@
     
      
 <script>if(new URLSearchParams(location.search).get("previewOnly")==="1")document.body.classList.add("preview-only");</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/js/auth.js"></script>
 <script>
-(function(){
-  try {
-    const ok = sessionStorage.getItem('inventario_auth') === 'admin';
-    const preview = new URLSearchParams(location.search).get('previewOnly') === '1';
-    if (!ok && !preview) location.replace('/?redirect=' + encodeURIComponent(location.pathname + location.search));
-  } catch(e) { location.replace('/'); }
-})();
+window.inventoryAuthReady.then(user=>{
+ const preview=new URLSearchParams(location.search).get('previewOnly')==='1';
+ if(!user&&!preview){location.replace('/?login&redirect='+encodeURIComponent(location.pathname+location.search));return;}
+ if(user){document.documentElement.dataset.userRole=user.app_metadata?.role==='admin'?'admin':'user';}
+});
 </script>
 </head>
 <body>
@@ -1065,5 +1065,6 @@
 <script src="js/spotlight-profile.js"></script>
 <script src="js/pwa-appbar.js"></script>
 <script src="js/audit.js"></script>
+<script src="/js/account-management.js"></script>
 </body>
 </html>
