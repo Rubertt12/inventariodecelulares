@@ -325,6 +325,7 @@ function setStockViewMode(mode) {
     document.getElementById('labelViewTable')?.classList.toggle('active', mode === 'table');
     document.getElementById('labelViewGrid')?.classList.toggle('active', mode === 'grid');
     document.getElementById('btnStockGroupByModel')?.classList.toggle('active', mode === 'model');
+    document.getElementById('btnStockGroupByModel')?.setAttribute('aria-pressed', String(mode === 'model'));
     renderStockTable();
 }
 if (viewToggleCheckbox) {
