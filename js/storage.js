@@ -82,6 +82,10 @@ async function connectToDirectory(handle) {
     const fileGenerated = await fileHandleGenerated.getFile();
     const textGenerated = await fileGenerated.text();
     parseGeneratedJSON(textGenerated);
+    // Recupera também lotes gerados enquanto o inventário estava fechado.
+    if (typeof window.syncGeneratedTermsFromStorage === 'function') {
+        await window.syncGeneratedTermsFromStorage();
+    }
 
     if (typeof window.loadAuditLogs === 'function') await window.loadAuditLogs();
 
