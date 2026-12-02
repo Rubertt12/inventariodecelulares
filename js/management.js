@@ -618,6 +618,102 @@ window.saveLocalityEdit = async function(oldName) {
 
 // --- NOVO: Funções de Gerenciamento de Filtros Personalizados ---
 
+
+function initializeUniversalFilterSearch() {
+    const tab = document.getElementById('tab-filters');
+    if (!tab || document.getElementById('settingsUniversalSearch')) return;
+    const panel = document.createElement('section');
+    panel.id = 'settingsUniversalSearch';
+    panel.className = 'universal-filter-search';
+    panel.innerHTML = '<div class="universal-filter-heading"><div><h3>Pesquisa geral do inventário</h3><p>Digite um status, colaborador, matrícula, IMEI, modelo, série, localidade ou qualquer informação cadastrada.</p></div><span aria-hidden="true">⌕</span></div><input id="settingsUniversalSearchInput" type="search" autocomplete="off" placeholder="Ex.: Entregue, colaboradores, João, IMEI..."><div id="settingsUniversalSearchResults" class="universal-filter-results"><p class="universal-filter-hint">Os resultados de aparelhos e colaboradores aparecerão aqui.</p></div>';
+    tab.insertBefore(panel, tab.firstElementChild);
+    const input = panel.querySelector('#settingsUniversalSearchInput');
+    const results = panel.querySelector('#settingsUniversalSearchResults');
+    const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+    const valuesOf = value => {
+        if (value == null) return [];
+        if (typeof value !== 'object') return [String(value)];
+        return Object.values(value).flatMap(valuesOf);
+    };
+    const makeResult = (kind, title, detail, action) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'universal-filter-result';
+        const copy = document.createElement('span');
+        copy.className = 'universal-filter-result-copy';
+        const strong = document.createElement('strong');
+        strong.textContent = title;
+        const small = document.createElement('small');
+        small.textContent = detail;
+        copy.append(strong, small);
+        const tag = document.createElement('span');
+        tag.className = 'universal-filter-result-tag';
+        tag.textContent = kind;
+        button.append(copy, tag);
+        button.addEventListener('click', action);
+        return button;
+    };
+    const render = () => {
+        const raw = input.value.trim(), query = norm(raw);
+        results.replaceChildren();
+        if (!query) {
+            const hint = document.createElement('p');
+            hint.className = 'universal-filter-hint';
+            hint.textContent = 'Experimente “Entregue” para localizar aparelhos entregues ou “colaboradores” para listar os usuários.';
+            results.append(hint);
+            return;
+        }
+        const devices = (Array.isArray(stockData) ? stockData : []).filter(item => {
+            const statusText = String(item.status || 'Disponível');
+            const employee = item.entrega || {};
+            const searchable = valuesOf(item).concat(valuesOf(employee)).join(' ');
+            return norm(searchable).includes(query) || (query === 'entregue' && statusText === 'Entregue');
+        }).slice(0, 12);
+        const users = typeof window.getInventoryUsers === 'function' ? window.getInventoryUsers() : [];
+        const showAllUsers = ['colaborador','colaboradores','usuario','usuarios','usuário','usuários'].includes(query);
+        const matchingUsers = users.filter(user => showAllUsers || norm([user.nome,user.matricula,user.cc].join(' ')).includes(query)).slice(0, 12);
+        const addGroup = (label, items) => {
+            if (!items.length) return;
+            const heading = document.createElement('h4');
+            heading.className = 'universal-filter-group-title';
+            heading.textContent = label;
+            results.append(heading, ...items);
+        };
+        const deviceResults = devices.map(item => makeResult('APARELHO', item.modelo || 'Aparelho sem modelo', [item.status || 'Disponível', item.sn ? 'SN: '+item.sn : '', item.imei1 ? 'IMEI: '+item.imei1 : '', item.entrega?.nome ? 'Colaborador: '+item.entrega.nome : ''].filter(Boolean).join(' · '), () => {
+            const search = document.getElementById('inputSearchStock');
+            if (search) search.value = String(item.imei1 || item.imei2 || item.sn || item.modelo || '');
+            currentLocationFilter = 'Todos';
+            document.querySelectorAll('#locationFilterGroup .btn-filter').forEach(button => button.classList.toggle('active', button.dataset.filter === 'Todos'));
+            switchView('estoque');
+            currentStockPage = 1;
+            renderStockTable();
+        }));
+        const userResults = matchingUsers.map(user => makeResult('COLABORADOR', user.nome || 'Nome não informado', ['Matrícula: '+(user.matricula || '—'), 'CC: '+(user.cc || '—'), user.vinculos+' vínculo(s)'].join(' · '), () => {
+            switchView('usuarios');
+            const userSearch = document.getElementById('usersSearch');
+            if (userSearch) {
+                userSearch.value = user.nome || user.matricula || '';
+                userSearch.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }));
+        addGroup('Aparelhos encontrados ('+devices.length+')', deviceResults);
+        addGroup('Colaboradores encontrados ('+matchingUsers.length+')', userResults);
+        if (!deviceResults.length && !userResults.length) {
+            const empty = document.createElement('p');
+            empty.className = 'universal-filter-hint';
+            empty.textContent = 'Nenhum resultado encontrado para “'+raw+'”.';
+            results.append(empty);
+        }
+        if (devices.length === 12 || matchingUsers.length === 12) {
+            const note = document.createElement('p');
+            note.className = 'universal-filter-hint';
+            note.textContent = 'Exibindo até 12 resultados por categoria. Refine a busca para localizar um registro específico.';
+            results.append(note);
+        }
+    };
+    input.addEventListener('input', render);
+}
+
 function renderCustomFilterList() {
     filterList.innerHTML = '';
     customFilters.forEach(filter => {
@@ -910,3 +1006,7 @@ window.selectDeviceAndSwitchToTermo = function(id) {
         start();
     }
 })();
+
+// Pesquisa dinâmica em aparelhos e colaboradores na aba de filtros.
+document.addEventListener('DOMContentLoaded', initializeUniversalFilterSearch);
+if (document.readyState !== 'loading') initializeUniversalFilterSearch();
