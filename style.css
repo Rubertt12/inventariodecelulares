@@ -3845,3 +3845,25 @@ body.pwa-app-mode.dock-layout .main-content { padding-top:92px !important; }
     body.pwa-app-mode.dock-layout .main-content { padding-top:76px !important; }
 }
 @media(prefers-reduced-motion:reduce) { .pwa-appbar-search { transition:none; } }
+
+
+/* Fila de aparelhos para vinculação sequencial a termos */
+.term-queue-card { margin: 0 0 18px; }
+.term-queue-heading { display:flex;align-items:center;justify-content:space-between;gap:14px; }
+.term-queue-heading .card-title { margin:0; }
+.term-queue-heading p { margin:5px 0 0;color:var(--text-muted);font-size:12px; }
+.term-queue-count { display:grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:999px;background:var(--accent-color-subtle);color:var(--accent-color);font-weight:800; }
+.term-queue-list { display:flex;flex-wrap:wrap;gap:9px;margin-top:14px; }
+.term-queue-item { display:flex;align-items:center;gap:10px;max-width:100%;padding:9px 11px;border:1px solid var(--border-color);border-radius:11px;background:var(--bg-secondary,rgba(130,145,165,.07)); }
+.term-queue-item-info { min-width:0;display:flex;flex-direction:column;gap:3px; }
+.term-queue-item-info strong,.term-queue-item-info small { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.term-queue-item-info strong { font-size:12px; }
+.term-queue-item-info small { font-size:10px;color:var(--text-muted); }
+.term-queue-item-actions { display:flex;gap:5px;flex:none; }
+.term-queue-item-actions button { padding:6px 8px;font-size:11px; }
+.term-queue-empty { color:var(--text-muted);font-size:12px;padding:8px 0; }
+@media(max-width:640px) {
+ .term-queue-item { width:100%;box-sizing:border-box;justify-content:space-between; }
+ .term-queue-item-info { flex:1; }
+ .term-queue-heading p { max-width:260px;line-height:1.4; }
+}
