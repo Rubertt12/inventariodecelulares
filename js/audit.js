@@ -16,7 +16,7 @@
   const safeText = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   async function writeLogs() {
-    if (!window.dirHandle) return;
+    if (typeof dirHandle === 'undefined' || !dirHandle) return;
     const handle = await dirHandle.getFileHandle(LOG_FILE, { create: true });
     const writable = await handle.createWritable();
     await writable.write(JSON.stringify(auditLogs, null, 2));
@@ -25,7 +25,7 @@
 
   window.loadAuditLogs = async function () {
     auditLogs = [];
-    if (window.dirHandle) {
+    if (typeof dirHandle !== 'undefined' && dirHandle) {
       try {
         const handle = await dirHandle.getFileHandle(LOG_FILE, { create: true });
         const file = await handle.getFile();
@@ -78,6 +78,7 @@
       if (!after.has(id)) changes.push({ tipo: 'Exclusão', descricao: 'Aparelho removido do estoque', anterior: item.status || '', atual: 'Removido', item });
     }
 
+    let auditPersisted = true;
     if (changes.length) {
       const entries = changes.map(change => ({
         id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
@@ -95,10 +96,17 @@
         imei2: change.item?.imei2 || ''
       }));
       auditLogs = entries.concat(auditLogs);
-      try { await writeLogs(); }
-      catch (error) { console.error('Não foi possível persistir a auditoria:', error); }
+      try {
+        await writeLogs();
+      } catch (error) {
+        auditLogs = auditLogs.slice(entries.length);
+        auditPersisted = false;
+        console.error('Não foi possível persistir a auditoria; a próxima gravação tentará novamente:', error);
+      }
     }
-    previousStockSnapshot = current;
+    // Só avança a referência depois de persistir o histórico. Se falhar,
+    // a próxima gravação tentará registrar novamente as alterações pendentes.
+    if (auditPersisted) previousStockSnapshot = current;
     renderAuditLogs();
   };
 
