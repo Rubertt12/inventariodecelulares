@@ -543,6 +543,38 @@ body {
 
 .sidebar-menu {
     list-style: none;
+    /* A lista ocupa somente o espaço livre e rola internamente quando crescer. */
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(140, 150, 165, .55) transparent;
+    padding-right: 4px;
+}
+
+/* Mantém cabeçalho, conexão, perfil e botão inferior sempre visíveis. */
+.sidebar {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+.sidebar-brand,
+.sidebar .db-status-card,
+.sidebar-profile-slot,
+.sidebar-toggle-wrapper {
+    flex: 0 0 auto;
+}
+.sidebar-menu::-webkit-scrollbar { width: 6px; }
+.sidebar-menu::-webkit-scrollbar-track { background: transparent; }
+.sidebar-menu::-webkit-scrollbar-thumb {
+    background: rgba(140, 150, 165, .45);
+    border-radius: 8px;
+}
+.sidebar-menu::-webkit-scrollbar-thumb:hover {
+    background: rgba(140, 150, 165, .75);
 }
 
 .menu-item {
