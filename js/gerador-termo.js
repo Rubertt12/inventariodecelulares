@@ -668,12 +668,12 @@ function converterLinha(linha) {
     imei2: cleanCSVField(valor(linha, ["IMEI2","IMEI 2"])),
     serie: cleanCSVField(valor(linha, ["Serie","Série","Número de Série","Numero Serie","S/N","NS"])),
     modelo: modeloTelefone,
-    nome: valor(linha, ["Nome da Pessoa","Nome","Usuário","Usuario","Colaborador"]),
+    nome: valor(linha, ["Nome da Pessoa","Nome do Colaborador","Nome Colaborador","Nome","Usuário","Usuario","Colaborador","Funcionário","Funcionario"]),
     matricula: valor(linha, ["Matrícula","Matricula"]),
     localidade: valor(linha, ["Local","Localidade"]),
     cidade: valor(linha, ["Cidade"]),
     cc: valor(linha, ["CC","Centro de Custo","Centro Custo"]),
-    ticket: valor(linha, ["Ticket"]),
+    ticket: valor(linha, ["Ticket","Ticket / Chamado","Chamado"]),
     linha: cleanCSVField(valor(linha, ["Linha","LINHA","Número da Linha","Numero da Linha","Telefone","Número do Telefone","Numero do Telefone"])),
     chip: valor(linha, ["CHIP","Chip","ICCID"]),
     cartaoPuk: /^(sim|s|true|1|x)$/i.test(valor(linha, ["Cartão PUK","Cartao PUK","PUK","Cartão com PUK","Cartao com PUK"])),
@@ -691,10 +691,10 @@ function converterLinha(linha) {
 let stockImportRows = [];
 
 function normalizeStockImportId(value) {
-  return String(value ?? "").replace(/\\D/g, "");
+  return String(value ?? "").replace(/\D/g, "");
 }
 function normalizeStockImportSerial(value) {
-  return String(value ?? "").trim().toUpperCase().replace(/\\s+/g, "");
+  return String(value ?? "").trim().toUpperCase().replace(/\s+/g, "");
 }
 function renderStockImportPreview() {
   const body = document.getElementById("stockImportBody");
@@ -772,8 +772,15 @@ async function processStockAssistedImport(file) {
       } else if (candidates.length === 1) {
         item = candidates[0];
         const stockKey = String(item.id ?? [item.imei1, item.imei2, item.sn].join("|"));
-        const normalizedStatus = String(item.status || "").trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
-        if (usedStockIds.has(stockKey)) {
+        const normalizedStatus = String(item.status || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const stockImeis = [normalizeStockImportId(item.imei1), normalizeStockImportId(item.imei2)].filter(Boolean);
+        const stockSerial = normalizeStockImportSerial(item.sn);
+        const identifiersConflict = (imei1 && !stockImeis.includes(imei1)) ||
+          (imei2 && !stockImeis.includes(imei2)) ||
+          (serial && stockSerial && serial !== stockSerial);
+        if (identifiersConflict) {
+          message = "Identificadores divergentes para o mesmo aparelho";
+        } else if (usedStockIds.has(stockKey)) {
           message = "Aparelho repetido nesta planilha";
         } else if (normalizedStatus !== "disponivel") {
           state = "warn";
