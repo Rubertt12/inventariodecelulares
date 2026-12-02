@@ -33,10 +33,11 @@ let generatedPdfIds = []; // IDs de termos já gerados
 function getGeneratedTermId(ticket, serial) {
   return String(ticket ?? "").trim().toUpperCase() + ":" + String(serial ?? "").trim().toUpperCase();
 }
-function publishGeneratedTermIds(ids) {
+function publishGeneratedTermIds(ids, terms = []) {
   generatedPdfIds = [...new Set([...generatedPdfIds, ...ids.filter(Boolean)])];
   localStorage.setItem('updateGeneratedPdfs', JSON.stringify({
     ids: generatedPdfIds,
+    terms: Array.isArray(terms) ? terms : [],
     updatedAt: Date.now()
   }));
 }
@@ -836,9 +837,27 @@ async function gerarZipLote() {
   const arquivoZip = await zip.generateAsync({ type: "blob" });
   baixarBlob(arquivoZip, "Termos_Celulares.zip");
 
-  // Marca somente depois que o ZIP foi montado com sucesso.
-  const processedIds = selecionados.map(r => getGeneratedTermId(r.ticket, r.serie));
-  publishGeneratedTermIds(processedIds);
+  // Registra os dados completos no histórico somente depois que o ZIP foi montado.
+  // A geração do documento não altera o status do aparelho no estoque.
+  const generatedAt = new Date().toISOString();
+  const generatedTerms = selecionados.map(r => ({
+    modeloTermo: r.modeloTermo || "A56",
+    ticket: r.ticket || "",
+    nome: r.nome || "",
+    matricula: r.matricula || "",
+    local: r.localidade || "",
+    marcaModelo: r.modelo || "",
+    imei1: r.imei1 || "",
+    imei2: r.imei2 || "",
+    sn: r.serie || "",
+    chip: r.chip || "",
+    cc: r.cc || "",
+    nomeTecnico: r.nomeTecnico || "",
+    pdfGeradoEm: generatedAt,
+    origemGeracao: "lote"
+  }));
+  const processedIds = generatedTerms.map(r => getGeneratedTermId(r.ticket, r.sn));
+  publishGeneratedTermIds(processedIds, generatedTerms);
 
   if (currentBatchHash) {
     saveProcessedHash(currentBatchHash);
