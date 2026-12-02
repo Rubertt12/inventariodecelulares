@@ -2,8 +2,23 @@
 // --- Navegação responsiva para celulares e tablets ---
 const mobileMenuToggle = document.getElementById('mobileMenuToggle');
 const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+const dockBreakpoint = window.matchMedia('(max-width: 900px)');
+function syncResponsiveDock() {
+    const useDock = dockBreakpoint.matches;
+    document.body.classList.toggle('dock-layout', useDock);
+    if (useDock) document.body.classList.remove('mobile-menu-open');
+}
+syncResponsiveDock();
+if (typeof dockBreakpoint.addEventListener === 'function') {
+    dockBreakpoint.addEventListener('change', syncResponsiveDock);
+} else if (typeof dockBreakpoint.addListener === 'function') {
+    dockBreakpoint.addListener(syncResponsiveDock);
+}
 mobileMenuToggle?.addEventListener('click', () => document.body.classList.toggle('mobile-menu-open'));
 sidebarBackdrop?.addEventListener('click', () => document.body.classList.remove('mobile-menu-open'));
+document.querySelector('.sidebar-menu')?.addEventListener('click', (event) => {
+    if (event.target.closest('.menu-item')) document.body.classList.remove('mobile-menu-open');
+});
 
 // --- Lógica da Sidebar ---
 sidebarToggle.addEventListener('click', () => {
