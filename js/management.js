@@ -672,6 +672,7 @@ function initializeUniversalFilterSearch() {
         const users = typeof window.getInventoryUsers === 'function' ? window.getInventoryUsers() : [];
         const showAllUsers = ['colaborador','colaboradores','usuario','usuarios','usuário','usuários'].includes(query);
         const matchingUsers = users.filter(user => showAllUsers || norm([user.nome,user.matricula,user.cc].join(' ')).includes(query)).slice(0, 12);
+        const terms = (Array.isArray(termosData) ? termosData : []).filter(term => norm(valuesOf(term).join(' ')).includes(query)).slice(0, 12);
         const addGroup = (label, items) => {
             if (!items.length) return;
             const heading = document.createElement('h4');
@@ -698,7 +699,16 @@ function initializeUniversalFilterSearch() {
         }));
         addGroup('Aparelhos encontrados ('+devices.length+')', deviceResults);
         addGroup('Colaboradores encontrados ('+matchingUsers.length+')', userResults);
-        if (!deviceResults.length && !userResults.length) {
+        const termResults = terms.map(term => makeResult('TERMO', term.nome || term.nome_colaborador || 'Termo de entrega', ['Ticket: '+(term.ticket || '—'), 'Matrícula: '+(term.matricula || '—'), 'Modelo: '+(term.marcaModelo || '—'), 'SN: '+(term.sn || '—')].join(' · '), () => {
+            switchView('termos');
+            const termSearch = document.getElementById('inputSearchTermos');
+            if (termSearch) {
+                termSearch.value = term.ticket || term.nome || term.nome_colaborador || '';
+                termSearch.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }));
+        addGroup('Termos e histórico encontrados ('+terms.length+')', termResults);
+        if (!deviceResults.length && !userResults.length && !termResults.length) {
             const empty = document.createElement('p');
             empty.className = 'universal-filter-hint';
             empty.textContent = 'Nenhum resultado encontrado para “'+raw+'”.';
