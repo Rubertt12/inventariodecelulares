@@ -144,51 +144,63 @@ html{scroll-behavior:smooth}body{background:#fff;color:var(--ink)}
 <div class="overlay" id="loginOverlay" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
  <form class="login" id="loginForm"><button type="button" class="close" id="closeLogin" aria-label="Fechar">×</button>
  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 18h4"/></svg></div>
- <h2 id="loginTitle">Bem-vindo de volta</h2><p>Entre com suas credenciais para acessar o painel de inventário.</p>
- <div class="field"><label for="username">USUÁRIO</label><input id="username" name="username" autocomplete="username" required placeholder="Digite seu usuário"></div>
+ <h2 id="loginTitle">Bem-vindo de volta</h2><p>Entre com seu e-mail e senha para acessar o inventário.</p>
+ <div class="field"><label for="username">E-MAIL</label><input id="username" name="username" type="email" autocomplete="username" required placeholder="seu@email.com"></div>
  <div class="field"><label for="password">SENHA</label><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Digite sua senha"></div>
- <button class="btn" type="submit">Entrar no inventário →</button><div class="error" id="loginError" role="alert">Usuário ou senha inválidos.</div>
- <p class="hint">Acesso provisório de administrador</p>
+ <button class="btn" type="submit">Entrar no inventário →</button>
+ <button class="btn cta-register" id="bootstrapAdmin" type="button">Primeiro acesso do administrador</button>
+ <div class="error" id="loginError" role="alert">E-mail ou senha inválidos.</div><p class="hint">Novas contas são criadas exclusivamente pelo administrador.</p>
  </form>
 </div>
-
-<div class="overlay" id="registerOverlay" role="dialog" aria-modal="true" aria-labelledby="registerTitle">
- <div class="login register-panel"><button type="button" class="close" id="closeRegister" aria-label="Fechar">×</button>
-  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 18h4"/></svg></div>
-  <h2 id="registerTitle">Cadastro de acesso</h2>
-  <p>O cadastro de novas contas ainda é liberado pelo administrador da plataforma. Entre em contato com a equipe responsável para solicitar seu acesso.</p>
-  <div class="register-info"><b>O que preparar?</b><span>Nome da empresa, responsável pela operação e quantidade aproximada de aparelhos.</span></div>
-  <button class="btn" id="registerLogin" type="button">Já tenho acesso — entrar</button>
- </div>
+<div class="overlay" id="passwordSetupOverlay" role="dialog" aria-modal="true" aria-labelledby="passwordSetupTitle">
+ <form class="login" id="passwordSetupForm"><h2 id="passwordSetupTitle">Defina sua senha</h2><p>Crie uma senha pessoal para concluir seu primeiro acesso.</p>
+ <div class="field"><label for="newPassword">NOVA SENHA</label><input id="newPassword" type="password" minlength="8" required autocomplete="new-password"></div>
+ <div class="field"><label for="confirmPassword">CONFIRMAR SENHA</label><input id="confirmPassword" type="password" minlength="8" required autocomplete="new-password"></div>
+ <button class="btn" type="submit">Salvar senha e continuar</button><div class="error" id="passwordSetupError" role="alert"></div></form>
 </div>
+<div class="overlay" id="registerOverlay" role="dialog" aria-modal="true" aria-labelledby="registerTitle">
+ <div class="login register-panel"><button type="button" class="close" id="closeRegister" aria-label="Fechar">×</button><div class="logo">＋</div>
+ <h2 id="registerTitle">Cadastro de acesso</h2><p>As contas são criadas somente pelo administrador do inventário.</p>
+ <button class="btn" id="registerLogin" type="button">Já tenho acesso — entrar</button></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/js/auth.js"></script>
 <script>
 (function(){
- const overlay=document.getElementById('loginOverlay'),form=document.getElementById('loginForm'),error=document.getElementById('loginError');
- const registerOverlay=document.getElementById('registerOverlay');
- function openRegister(){registerOverlay.classList.add('show')}
- function closeRegister(){registerOverlay.classList.remove('show')}
- document.querySelectorAll('[data-open-register]').forEach(b=>b.addEventListener('click',openRegister));
- document.getElementById('closeRegister').addEventListener('click',closeRegister);
- document.getElementById('registerLogin').addEventListener('click',()=>{closeRegister();open()});
- registerOverlay.addEventListener('click',e=>{if(e.target===registerOverlay)closeRegister()});
-
- const params=new URLSearchParams(location.search);
+ const overlay=document.getElementById('loginOverlay'),form=document.getElementById('loginForm'),error=document.getElementById('loginError'),params=new URLSearchParams(location.search);
+ const register=document.getElementById('registerOverlay');
  function open(){overlay.classList.add('show');document.getElementById('username').focus()}
  function close(){overlay.classList.remove('show');error.classList.remove('show')}
  document.querySelectorAll('[data-open-login]').forEach(b=>b.addEventListener('click',open));
+ document.querySelectorAll('[data-open-register]').forEach(b=>b.addEventListener('click',()=>register.classList.add('show')));
  document.getElementById('closeLogin').addEventListener('click',close);
+ document.getElementById('closeRegister').addEventListener('click',()=>register.classList.remove('show'));
+ document.getElementById('registerLogin').addEventListener('click',()=>{register.classList.remove('show');open()});
  overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
+ register.addEventListener('click',e=>{if(e.target===register)register.classList.remove('show')});
  if(params.has('login'))open();
- form.addEventListener('submit',e=>{
-  e.preventDefault();
-  const user=document.getElementById('username').value.trim();
-  const pass=document.getElementById('password').value;
-  if(user==='admin'&&pass==='admin'){
-   sessionStorage.setItem('inventario_auth','admin');
-   sessionStorage.setItem('inventario_user',user);
-   const target=params.get('redirect');
-   location.href=target&&target.startsWith('/')&&!target.startsWith('//')?target:'/celular.rubertt.html';
-  }else{error.classList.add('show');document.getElementById('password').select()}
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();error.classList.remove('show');
+  const email=document.getElementById('username').value.trim(),password=document.getElementById('password').value;
+  const {data,error:authError}=await window.inventorySupabase.auth.signInWithPassword({email,password});
+  if(authError||!data.user){error.textContent='E-mail ou senha inválidos.';error.classList.add('show');return;}
+  location.href=params.get('redirect')?.startsWith('/')&&!params.get('redirect').startsWith('//')?params.get('redirect'):'/celular.rubertt.html';
+ });
+ document.getElementById('bootstrapAdmin').addEventListener('click',async()=>{
+  const b=document.getElementById('bootstrapAdmin');b.disabled=true;b.textContent='Enviando convite...';
+  try{await window.inventoryAccountApi('bootstrap',{email:'ruberttramires4@gmail.com'});b.textContent='Convite enviado';alert('Convite enviado para ruberttramires4@gmail.com. Abra o e-mail para concluir o primeiro acesso.');}
+  catch(err){b.disabled=false;b.textContent='Primeiro acesso do administrador';error.textContent=err.message;error.classList.add('show');}
+ });
+ const setup=document.getElementById('passwordSetupOverlay'),setupForm=document.getElementById('passwordSetupForm'),setupError=document.getElementById('passwordSetupError');
+ window.inventoryAuthReady.then(async user=>{
+  if(user && /type=(invite|recovery)/.test(location.hash)){setup.classList.add('show');}
+ });
+ setupForm.addEventListener('submit',async e=>{
+  e.preventDefault();const p=document.getElementById('newPassword').value,c=document.getElementById('confirmPassword').value;
+  if(p!==c){setupError.textContent='As senhas não conferem.';setupError.classList.add('show');return;}
+  const {error:err}=await window.inventorySupabase.auth.updateUser({password:p});
+  if(err){setupError.textContent=err.message;setupError.classList.add('show');return;}
+  location.replace('/celular.rubertt.html');
  });
 })();
 </script>
