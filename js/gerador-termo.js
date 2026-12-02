@@ -686,6 +686,164 @@ function converterLinha(linha) {
 }
 
 /**
+
+/* Importação assistida: cruza a planilha com a cópia atualizada do estoque. */
+let stockImportRows = [];
+
+function normalizeStockImportId(value) {
+  return String(value ?? "").replace(/\\D/g, "");
+}
+function normalizeStockImportSerial(value) {
+  return String(value ?? "").trim().toUpperCase().replace(/\\s+/g, "");
+}
+function renderStockImportPreview() {
+  const body = document.getElementById("stockImportBody");
+  const summary = document.getElementById("stockImportSummary");
+  if (!body || !summary) return;
+  body.replaceChildren();
+  if (!stockImportRows.length) {
+    const tr = document.createElement("tr"), td = document.createElement("td");
+    td.colSpan = 5; td.textContent = "Aguardando planilha."; tr.appendChild(td); body.appendChild(tr);
+    summary.textContent = "Nenhuma planilha analisada.";
+  } else {
+    const approved = stockImportRows.filter(row => row.state === "ok").length;
+    const blocked = stockImportRows.length - approved;
+    summary.textContent = stockImportRows.length + " linha(s) analisada(s) • " + approved + " aprovada(s) • " + blocked + " pendente(s) ou bloqueada(s).";
+    stockImportRows.forEach(row => {
+      const tr = document.createElement("tr");
+      [String(row.line), row.record.nome || "Não informado", row.identifier || "Sem identificador", row.deviceLabel || "—"].forEach(value => {
+        const td = document.createElement("td"); td.textContent = value; tr.appendChild(td);
+      });
+      const stateCell = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "stock-import-state " + (row.state === "ok" ? "ok" : row.state === "warn" ? "warn" : "bad");
+      badge.textContent = row.message;
+      stateCell.appendChild(badge); tr.appendChild(stateCell); body.appendChild(tr);
+    });
+  }
+  const approved = stockImportRows.filter(row => row.state === "ok").length;
+  const exportButton = document.getElementById("btnExportStockImport");
+  const applyButton = document.getElementById("btnApplyStockImport");
+  if (exportButton) exportButton.disabled = approved === 0;
+  if (applyButton) applyButton.disabled = approved === 0;
+}
+
+async function processStockAssistedImport(file) {
+  if (!file) return;
+  if (typeof XLSX === "undefined") {
+    mostrarStatus("Biblioteca Excel indisponível. Atualize a página e tente novamente.");
+    return;
+  }
+  let snapshot;
+  try { snapshot = JSON.parse(localStorage.getItem("inventario_stock_snapshot_v1") || "null"); }
+  catch (_) { snapshot = null; }
+  if (!snapshot || !Array.isArray(snapshot.items)) {
+    stockImportRows = [];
+    renderStockImportPreview();
+    mostrarStatus("Não encontrei a cópia do estoque. Abra o inventário principal, vincule a pasta de dados e aguarde o carregamento antes de importar.");
+    return;
+  }
+  try {
+    const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", cellText: true, cellDates: false });
+    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+    if (!firstSheet) throw new Error("A planilha não possui uma primeira aba válida.");
+    const sourceRows = XLSX.utils.sheet_to_json(firstSheet, { defval: "", raw: false });
+    if (!sourceRows.length) throw new Error("A planilha está vazia.");
+    const stock = snapshot.items;
+    const usedStockIds = new Set();
+    stockImportRows = sourceRows.map((source, index) => {
+      const record = converterLinha(source);
+      const imei1 = normalizeStockImportId(record.imei1);
+      const imei2 = normalizeStockImportId(record.imei2);
+      const serial = normalizeStockImportSerial(record.serie);
+      const hasIdentifier = Boolean(imei1 || imei2 || serial);
+      const candidates = stock.filter(item => {
+        const stockImeis = [normalizeStockImportId(item.imei1), normalizeStockImportId(item.imei2)].filter(Boolean);
+        const stockSerial = normalizeStockImportSerial(item.sn);
+        return (imei1 && stockImeis.includes(imei1)) ||
+          (imei2 && stockImeis.includes(imei2)) ||
+          (serial && stockSerial && serial === stockSerial);
+      });
+      let state = "bad", message = "Não encontrado no estoque", item = null;
+      if (!hasIdentifier) {
+        message = "Informe IMEI ou número de série";
+      } else if (candidates.length > 1) {
+        message = "Identificadores apontam para aparelhos diferentes";
+      } else if (candidates.length === 1) {
+        item = candidates[0];
+        const stockKey = String(item.id ?? [item.imei1, item.imei2, item.sn].join("|"));
+        const normalizedStatus = String(item.status || "").trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+        if (usedStockIds.has(stockKey)) {
+          message = "Aparelho repetido nesta planilha";
+        } else if (normalizedStatus !== "disponivel") {
+          state = "warn";
+          message = "Bloqueado: status " + (item.status || "indefinido");
+        } else if (!record.nome) {
+          state = "warn";
+          message = "Aparelho disponível, mas falta colaborador";
+        } else {
+          state = "ok";
+          message = "Aprovado — disponível";
+          usedStockIds.add(stockKey);
+          record.imei1 = record.imei1 || item.imei1 || "";
+          record.imei2 = record.imei2 || item.imei2 || "";
+          record.serie = record.serie || item.sn || "";
+          record.modelo = item.modelo || record.modelo || "";
+          record.localidade = record.localidade || item.localidade || "";
+          if (/iphone/i.test(record.modelo)) record.modeloTermo = "iPhone";
+          else if (/a07/i.test(record.modelo)) record.modeloTermo = "A07";
+          else if (/a06/i.test(record.modelo)) record.modeloTermo = "A06";
+          record.selecionado = true;
+        }
+      }
+      const identifier = [record.imei1 && "IMEI 1: " + record.imei1, record.imei2 && "IMEI 2: " + record.imei2, record.serie && "SN: " + record.serie].filter(Boolean).join(" • ");
+      return { line: index + 2, record, state, message, identifier, deviceLabel: item ? [item.modelo, item.localidade, item.status].filter(Boolean).join(" • ") : "" };
+    });
+    renderStockImportPreview();
+    const updated = snapshot.updatedAt ? new Date(snapshot.updatedAt).toLocaleString("pt-BR") : "data não informada";
+    mostrarStatus("Validação concluída usando o estoque sincronizado em " + updated + ".");
+  } catch (error) {
+    console.error("Erro ao validar planilha contra estoque:", error);
+    stockImportRows = [];
+    renderStockImportPreview();
+    mostrarStatus("Não foi possível validar a planilha: " + (error.message || "arquivo inválido"));
+  }
+}
+
+const stockImportInput = document.getElementById("arquivoImportacaoEstoque");
+stockImportInput?.addEventListener("change", event => {
+  const file = event.target.files && event.target.files[0];
+  if (file) processStockAssistedImport(file);
+});
+document.getElementById("btnApplyStockImport")?.addEventListener("click", () => {
+  const approved = stockImportRows.filter(row => row.state === "ok").map(row => ({ ...row.record, selecionado: true }));
+  if (!approved.length) return;
+  registros = approved;
+  filtroAtual = [...registros];
+  renderizarTabela();
+  abrirModo("lote");
+  mostrarStatus(approved.length + " aparelho(s) disponível(is) associado(s) a colaboradores e enviado(s) para a geração em lote. O estoque não foi alterado.");
+});
+document.getElementById("btnExportStockImport")?.addEventListener("click", () => {
+  const approved = stockImportRows.filter(row => row.state === "ok").map(row => ({
+    Colaborador: row.record.nome, Matrícula: row.record.matricula, "Centro de Custo": row.record.cc,
+    Ticket: row.record.ticket, Modelo: row.record.modelo, "IMEI 1": row.record.imei1,
+    "IMEI 2": row.record.imei2, "Número de Série": row.record.serie, Local: row.record.localidade,
+    "Modelo do Termo": row.record.modeloTermo
+  }));
+  if (!approved.length) return;
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(approved), "Aprovados");
+  XLSX.writeFile(wb, "Aparelhos_Validados_para_Termos.xlsx");
+});
+document.getElementById("btnClearStockImport")?.addEventListener("click", () => {
+  stockImportRows = [];
+  if (stockImportInput) stockImportInput.value = "";
+  renderStockImportPreview();
+  mostrarStatus("Importação assistida limpa.");
+});
+renderStockImportPreview();
+
  * NOVO: Calcula um hash SHA-256 para o conteúdo de um arquivo.
  * Isso cria uma "assinatura digital" única para cada lote.
  */
