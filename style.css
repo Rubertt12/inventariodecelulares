@@ -4179,3 +4179,18 @@ body.pwa-app-mode.dock-layout .main-content { padding-top:92px !important; }
     padding: 9px 0 0;
   }
 }
+
+
+/* Ajuste compacto do botão Voltar no documento do histórico */
+.spotlight-term-document-dialog .spotlight-term-back-button{
+  gap:5px;
+  padding:6px 9px;
+  border-radius:8px;
+  font-size:.78rem;
+  line-height:1.2;
+  font-weight:600;
+}
+.spotlight-term-document-dialog .spotlight-term-back-button span{font-size:inherit}
+@media(max-width:700px){
+  .spotlight-term-document-dialog .spotlight-term-back-button{padding:5px 7px;font-size:.72rem}
+}
