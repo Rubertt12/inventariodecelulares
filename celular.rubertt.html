@@ -18,10 +18,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/js/auth.js"></script>
 <script>
+document.documentElement.classList.add("auth-pending");
 window.inventoryAuthReady.then(user=>{
- const preview=new URLSearchParams(location.search).get('previewOnly')==='1';
- if(!user&&!preview){location.replace('/?login&redirect='+encodeURIComponent(location.pathname+location.search));return;}
- if(user){document.documentElement.dataset.userRole=user.app_metadata?.role==='admin'?'admin':'user';}
+ if(!user){location.replace("/?login&redirect="+encodeURIComponent(location.pathname+location.search));return;}
+ document.documentElement.dataset.userRole=user.app_metadata?.role==="admin"?"admin":"user";
+ document.documentElement.classList.remove("auth-pending");
 });
 </script>
 </head>
