@@ -179,6 +179,16 @@ html{scroll-behavior:smooth}body{background:#fff;color:var(--ink)}
  overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
  register.addEventListener('click',e=>{if(e.target===register)register.classList.remove('show')});
  if(params.has('login'))open();
+ const authHash=new URLSearchParams(location.hash.replace(/^#/,''));
+ if(authHash.has('error')){
+  const code=authHash.get('error_code')||'';
+  history.replaceState(null,'',location.pathname+location.search);
+  open();
+  error.textContent=code==='otp_expired'
+   ?'Este link expirou ou já foi utilizado. Clique em “Primeiro acesso do administrador” para receber um novo e-mail e use somente o link mais recente.'
+   :'Não foi possível validar o link de acesso. Solicite um novo e-mail pelo botão “Primeiro acesso do administrador”.';
+  error.classList.add('show');
+ }
  form.addEventListener('submit',async e=>{
   e.preventDefault();error.classList.remove('show');
   const email=document.getElementById('username').value.trim(),password=document.getElementById('password').value;
