@@ -497,6 +497,37 @@ function dadosFormulario() {
   };
 }
 
+function atualizarSeletorTickets(registroAtual = null) {
+  const select = document.getElementById("ticketPreviewSelect");
+  if (!select) return;
+  const previous = registroAtual ? String(registros.indexOf(registroAtual)) : select.value;
+  select.replaceChildren();
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = registros.length ? "Selecione um ticket da planilha carregada" : "Importe uma planilha para consultar os tickets";
+  select.appendChild(placeholder);
+  registros.forEach((registro, index) => {
+    const ticket = String(registro.ticket || "").trim();
+    if (!ticket) return;
+    const option = document.createElement("option");
+    option.value = String(index);
+    const detalhes = [registro.nome, registro.serie ? "S/N " + registro.serie : "", registro.imei1 ? "IMEI " + registro.imei1 : ""].filter(Boolean);
+    option.textContent = ticket + (detalhes.length ? " — " + detalhes.join(" • ") : "");
+    select.appendChild(option);
+  });
+  if (previous && Array.from(select.options).some(option => option.value === previous)) select.value = previous;
+  else select.value = "";
+}
+
+document.getElementById("ticketPreviewSelect")?.addEventListener("change", event => {
+  const index = Number(event.target.value);
+  if (!event.target.value || !Number.isInteger(index) || !registros[index]) return;
+  const registro = registros[index];
+  preencherFormulario(registro);
+  atualizarTermo();
+  abrirModo("individual");
+  mostrarStatus("Termo do ticket " + (registro.ticket || "") + " carregado para conferência. Nenhuma movimentação foi realizada.");
+});
 function preencherFormulario(r) {
   // 1. Preenche todos os campos de texto e checkboxes com os dados do registro
   document.getElementById("fTicket").value = r.ticket || "";
@@ -528,6 +559,11 @@ function preencherFormulario(r) {
 
   // 3. Dispara o evento 'change' para que a UI (carregador, regras de vencimento, etc.) seja atualizada
   document.getElementById("fModeloTermo").dispatchEvent(new Event('change'));
+  const ticketSelect = document.getElementById("ticketPreviewSelect");
+  if (ticketSelect) {
+    const currentIndex = registros.indexOf(r);
+    ticketSelect.value = currentIndex >= 0 ? String(currentIndex) : "";
+  }
 }
 
 function limparNomeArquivo(texto) {
@@ -937,6 +973,7 @@ document.getElementById("pesquisaLote").addEventListener("input", function() {
 });
 
 function renderizarTabela() {
+  atualizarSeletorTickets();
   const corpo = document.getElementById("corpoLote");
   corpo.innerHTML = "";
 
