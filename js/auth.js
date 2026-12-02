@@ -20,6 +20,7 @@ window.inventoryAuthReady=(async()=>{
  if(!session)return null;
  const {data:{user},error}=await client.auth.getUser();
  if(error||!user)return null;
+ if(user.app_metadata?.must_change_password){location.replace('/?forcePassword=1');return null;}
  sessionStorage.setItem('inventario_auth',user.app_metadata?.role==='admin'?'admin':'user');
  sessionStorage.setItem('inventario_user',user.user_metadata?.name||user.email||'Usuário');
  window.inventoryCurrentUser=user;
