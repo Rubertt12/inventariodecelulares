@@ -237,7 +237,14 @@ html{scroll-behavior:smooth}body{background:#fff;color:var(--ink)}
   button.disabled=true;button.textContent='Salvando senha...';
   try{
    const recoverySession=(new URLSearchParams(location.hash.replace(/^#/,''))).get('type')==='recovery' || params.get('auth')==='recovery';
-   await window.inventoryAccountApi(recoverySession?'complete-password-recovery':'complete-password-change',{newPassword:p});
+   if(recoverySession){
+    const {data:{user},error:userError}=await window.inventorySupabase.auth.getUser();
+    if(userError||user?.app_metadata?.role!=='admin')throw new Error('Este fluxo de recuperação é exclusivo da conta administradora.');
+    const {error:updateError}=await window.inventorySupabase.auth.updateUser({password:p});
+    if(updateError)throw updateError;
+   }else{
+    await window.inventoryAccountApi('complete-password-change',{newPassword:p});
+   }
    await window.inventorySupabase.auth.refreshSession();
    history.replaceState(null,'',location.pathname);
    location.replace('/celular.rubertt.html');
