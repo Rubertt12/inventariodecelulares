@@ -784,7 +784,7 @@ async function applyGeneratedTermsPayload(payload) {
 
     // A geração do PDF individual ou em lote efetiva o vínculo de saída no estoque,
     // seguindo o mesmo estado usado pelo fluxo manual "Vincular Termo / Saída".
-    const normalizeIdentifier = value => String(value || '').trim().toUpperCase().replace(/\\s+/g, '');
+    const normalizeIdentifier = value => String(value || '').trim().toUpperCase().replace(/\s+/g, '');
     const batchTerms = Array.isArray(payload?.terms) ? payload.terms : [];
     batchTerms.forEach(term => {
         if (!term || !['lote', 'individual'].includes(term.origemGeracao)) return;
