@@ -302,18 +302,32 @@ const manageableTabs = [
 const idb = {
     db: null,
     async getDb() {
-        if (this.db) return this.db;
-        return new Promise((resolve, reject) => {
-            const request = indexedDB.open('inventario-db', 1);
-            request.onerror = () => reject(request.error);
-            request.onsuccess = () => {
-                this.db = request.result;
-                resolve(this.db);
+        if (this.db && this.db.objectStoreNames.contains('keyval')) return this.db;
+        const databaseName = 'inventario-db';
+        const openDatabase = version => new Promise((resolve, reject) => {
+            const request = version ? indexedDB.open(databaseName, version) : indexedDB.open(databaseName);
+            request.onerror = () => reject(request.error || new Error('Falha ao abrir o banco local.'));
+            request.onblocked = () => reject(new Error('O banco local está sendo usado por outra aba. Feche as outras abas do inventário e tente novamente.'));
+            request.onupgradeneeded = event => {
+                const db = event.target.result;
+                if (!db.objectStoreNames.contains('keyval')) db.createObjectStore('keyval');
             };
-            request.onupgradeneeded = (e) => {
-                e.target.result.createObjectStore('keyval');
-            };
+            request.onsuccess = () => resolve(request.result);
         });
+        let db = await openDatabase();
+        // Bancos antigos podem existir sem a store esperada; atualiza a partir
+        // da versão REAL existente, nunca tenta reabrir forçando a versão 1.
+        if (!db.objectStoreNames.contains('keyval')) {
+            const nextVersion = db.version + 1;
+            db.close();
+            db = await openDatabase(nextVersion);
+        }
+        db.onversionchange = () => {
+            db.close();
+            if (this.db === db) this.db = null;
+        };
+        this.db = db;
+        return db;
     },
     async get(key) {
         const db = await this.getDb();
