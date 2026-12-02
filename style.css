@@ -4194,3 +4194,31 @@ body.pwa-app-mode.dock-layout .main-content { padding-top:92px !important; }
 @media(max-width:700px){
   .spotlight-term-document-dialog .spotlight-term-back-button{padding:5px 7px;font-size:.72rem}
 }
+
+/* Visualização agrupada do estoque por modelo */
+.view-switch-container { flex-wrap:wrap; }
+.stock-group-toggle { white-space:nowrap; }
+.stock-group-toggle.active { background:var(--accent-color);border-color:var(--accent-color);color:#fff; }
+.stock-model-groups { display:flex;flex-direction:column;gap:12px; }
+.stock-model-group { overflow:hidden;border:1px solid var(--border-color);border-radius:14px;background:var(--card-bg); }
+.stock-model-group-heading { display:flex;align-items:center;gap:11px;min-height:58px;padding:12px 15px;cursor:pointer;list-style:none; }
+.stock-model-group-heading::-webkit-details-marker { display:none; }
+.stock-model-group-chevron { display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;background:var(--bg-secondary);transition:transform .18s ease; }
+.stock-model-group[open] .stock-model-group-chevron { transform:rotate(180deg); }
+.stock-model-group-heading strong { min-width:0;overflow-wrap:anywhere;font-size:14px; }
+.stock-model-count { display:inline-grid;place-items:center;min-width:27px;height:25px;padding:0 7px;border-radius:999px;background:var(--accent-color-subtle);color:var(--accent-color);font-size:12px;font-weight:800; }
+.stock-model-stats { margin-left:auto;color:var(--text-muted);font-size:11px;text-align:right; }
+.stock-model-device-list { border-top:1px solid var(--border-color); }
+.stock-model-device { display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 15px;border-bottom:1px solid var(--border-color); }
+.stock-model-device:last-child { border-bottom:0; }
+.stock-model-device-info { display:flex;flex-direction:column;gap:4px;min-width:0; }
+.stock-model-device-info strong { font-size:12px;overflow-wrap:anywhere; }
+.stock-model-device-info small { color:var(--text-muted);font-size:11px;overflow-wrap:anywhere; }
+.stock-model-device-actions { display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px; }
+.stock-model-device-actions .btn { padding:6px 8px;font-size:11px; }
+@media(max-width:700px) {
+ .stock-model-group-heading { flex-wrap:wrap;gap:8px;padding:11px; }
+ .stock-model-stats { flex-basis:100%;margin-left:34px;text-align:left; }
+ .stock-model-device { grid-template-columns:20px minmax(0,1fr);gap:9px;padding:11px; }
+ .stock-model-device-actions { grid-column:2;justify-content:flex-start; }
+}
