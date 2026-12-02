@@ -39,7 +39,7 @@
         if (typeof showCustomAlert === 'function') showCustomAlert('Não foi possível ler o arquivo de auditoria. O estoque foi preservado.', 'warning');
       }
     }
-    previousStockSnapshot = clone(Array.isArray(window.stockData) ? stockData : []);
+    previousStockSnapshot = clone(Array.isArray(stockData) ? stockData : []);
     initialized = true;
     renderAuditLogs();
   };
@@ -174,7 +174,7 @@
   }
 
   function exportStockReport() {
-    const rows = (window.stockData || []).map(item => ({
+    const rows = (typeof stockData !== 'undefined' ? stockData : []).map(item => ({
       Modelo: item.modelo || '', Localidade: item.localidade || '', IMEI1: item.imei1 || '',
       IMEI2: item.imei2 || '', SN: item.sn || '', Status: item.status || '',
       Data_entrada: item.dataEntrada || '', Data_envio: item.dataEnvio || '',
