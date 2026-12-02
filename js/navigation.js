@@ -139,6 +139,8 @@ function applyAppSettings() {
     if (itemsPerPageSetting) itemsPerPageSetting.value = ITEMS_PER_PAGE;
     if (defaultViewModeSetting) defaultViewModeSetting.value = currentViewMode;
     if (layoutModeSetting) layoutModeSetting.value = appSettings.layout || 'vertical';
+    applyDockSize(appSettings.dockSize || 100);
+
     if (primaryLocationSetting) primaryLocationSetting.value = appSettings.primaryLocation;
     
     // --- NOVO: Atualiza o botão de filtro principal ---
@@ -282,6 +284,22 @@ function applyLayout(layout) {
     }
     appSettings.layout = layout;
 }
+
+function applyDockSize(value) {
+    const size = Math.min(135, Math.max(75, Number(value) || 100));
+    document.body.style.setProperty('--dock-scale', String(size / 100));
+    const slider = document.getElementById('dockSizeSetting');
+    const label = document.getElementById('dockSizeValue');
+    if (slider) slider.value = String(size);
+    if (label) label.textContent = size + '%';
+    appSettings.dockSize = size;
+}
+
+const dockSizeSetting = document.getElementById('dockSizeSetting');
+dockSizeSetting?.addEventListener('input', () => {
+    applyDockSize(dockSizeSetting.value);
+    saveAppSettings();
+});
 
 if (darkModeToggle) {
     darkModeToggle.addEventListener('change', () => {
