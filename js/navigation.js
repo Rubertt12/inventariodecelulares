@@ -34,7 +34,7 @@ sidebarToggle.addEventListener('click', () => {
 // --- NOVA LÓGICA DE FILTRO COM ANIMAÇÃO DE DESLIZE E ARRASTE ---
 const filterGroup = document.getElementById('locationFilterGroup');
 const glider = document.getElementById('filterGlider');
-const filterButtons = document.querySelectorAll('#locationFilterGroup .btn-filter');
+const getFilterButtons = () => filterGroup.querySelectorAll('.btn-filter');
 let isGliderInitialized = false; // Flag para controlar a inicialização do filtro
 
 function moveGlider(targetButton) {
@@ -51,7 +51,7 @@ function activateFilter(targetButton, isInitial = false) {
     const newFilter = targetButton.dataset.filter;
     if (currentLocationFilter === newFilter && !isInitial) return;
 
-    filterButtons.forEach(btn => btn.classList.remove('active'));
+    getFilterButtons().forEach(btn => btn.classList.remove('active'));
     targetButton.classList.add('active');
     moveGlider(targetButton);
 
@@ -69,8 +69,10 @@ function activateFilter(targetButton, isInitial = false) {
     }, 150);
 }
 
-filterButtons.forEach(button => {
-    button.addEventListener('click', () => activateFilter(button));
+// Delegação de eventos: também atende aos filtros criados depois da inicialização.
+filterGroup.addEventListener('click', (event) => {
+    const button = event.target.closest('.btn-filter');
+    if (button && filterGroup.contains(button)) activateFilter(button);
 });
 
 // Lógica de arrastar
@@ -78,7 +80,7 @@ let isDragging = false;
 
 // Garante que os listeners sejam adicionados ao grupo de filtros
 filterGroup.addEventListener('mousedown', (e) => {
-    if (e.target.classList.contains('btn-filter')) {
+    if (e.target.closest('.btn-filter')) {
         isDragging = true;
         glider.classList.add('dragging'); // Adiciona classe para transição rápida durante o arraste
         // Previne a seleção de texto padrão do navegador durante o arraste
@@ -89,8 +91,8 @@ filterGroup.addEventListener('mousedown', (e) => {
 document.addEventListener('mousemove', (e) => { // Alterado para 'document' para um arraste mais suave
     if (!isDragging) return;
 
-    const target = e.target;
-    if (target.classList.contains('btn-filter')) {
+    const target = e.target.closest('.btn-filter');
+    if (target && filterGroup.contains(target)) {
         // Move o glider visualmente sem ativar o filtro ainda
         moveGlider(target);
     }
@@ -101,8 +103,8 @@ document.addEventListener('mouseup', (e) => { // Alterado para 'document' para c
     isDragging = false;
     glider.classList.remove('dragging'); // Remove a classe para permitir a animação "elástica"
 
-    const target = e.target;
-    if (target.classList.contains('btn-filter')) {
+    const target = e.target.closest('.btn-filter');
+    if (target && filterGroup.contains(target)) {
         activateFilter(target);
     } else {
         // Se o mouse for solto fora de um botão, volta para o ativo
