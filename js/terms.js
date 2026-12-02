@@ -119,6 +119,8 @@ btnSaveTermo.addEventListener('click', async (event) => {
         });
 
         itemSelected.status = 'Entregue';
+        // Uma nova entrega manual substitui qualquer decisão anterior de reversão.
+        delete itemSelected.geracaoTermoRevertida;
         itemSelected.entrega = {
             nome: inputTermoNome.value.trim(),
             matricula: inputTermoMatricula.value.trim(),
@@ -711,6 +713,16 @@ btnRevertToAvailable.addEventListener('click', async () => {
     // ALTERADO: Mensagem de confirmação para refletir que o histórico é mantido.
     if (confirm(`Tem certeza que deseja reverter a entrega para "${item.entrega.nome}"? O aparelho voltará para o status "Disponível", mas o registro desta entrega será mantido no histórico de termos.`)) {
         try {
+            // Registra a decisão no próprio banco.json para que a sincronização
+            // de PDFs antigos não desfaça a reversão após recarregar/reconectar.
+            item.geracaoTermoRevertida = {
+                ticket: String(item.entrega?.ticket || '').trim(),
+                imei1: String(item.imei1 || '').trim(),
+                imei2: String(item.imei2 || '').trim(),
+                sn: String(item.sn || '').trim(),
+                dataEntrega: String(item.entrega?.dataEntrega || '').trim(),
+                revertidaEm: new Date().toISOString()
+            };
             item.status = 'Disponível';
             item.entrega = { nome: '', cc: '', matricula: '', localidade: '', ticket: '' };
             delete item.dataDevolucao;
@@ -820,12 +832,26 @@ async function applyGeneratedTermsPayload(payload) {
         }
 
         const ticket = String(term.ticket || '').trim();
+        const generatedAt = String(term.pdfGeradoEm || '').trim();
+        const reverted = item.geracaoTermoRevertida;
+        const sameRevertedGeneration = reverted &&
+            normalizeIdentifier(reverted.ticket) === normalizeIdentifier(ticket) &&
+            normalizeIdentifier(reverted.imei1) === normalizeIdentifier(term.imei1) &&
+            normalizeIdentifier(reverted.imei2) === normalizeIdentifier(term.imei2) &&
+            normalizeIdentifier(reverted.sn) === normalizeIdentifier(term.sn || term.serie) &&
+            (!reverted.dataEntrega || !generatedAt || reverted.dataEntrega === generatedAt);
+        if (sameRevertedGeneration) {
+            console.info('Sincronização ignorada: a última decisão para este termo foi reverter a entrega.', { itemId: item.id, ticket });
+            return;
+        }
         if (item.status === 'Entregue' && item.entrega?.ticket && item.entrega.ticket !== ticket) {
             console.warn('Saída automática ignorada: aparelho já possui outro vínculo ativo.', { item, term });
             return;
         }
 
         const local = String(term.local ?? term.localidade ?? '');
+        // Uma nova geração (com data diferente) passa a ser a decisão mais recente.
+        delete item.geracaoTermoRevertida;
         item.status = 'Entregue';
         item.localidade = local;
         item.entrega = {
