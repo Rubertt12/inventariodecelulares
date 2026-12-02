@@ -3111,3 +3111,65 @@ body.dock-layout .sidebar-profile-slot{align-self:flex-end;margin:0;padding:0;bo
 .users-edit-cancel{border:1px solid var(--border-color);background:var(--btn-secondary-bg);color:var(--text-main)}
 .users-edit-save{border:1px solid var(--accent-color);background:var(--accent-color);color:#fff}
 @media(max-width:600px){.users-edit-dialog{padding:19px}.users-row-actions{gap:5px}.users-edit-button{width:32px;height:32px}}
+
+
+/* Ajustes finais da sidebar recolhida e da dock */
+body.sidebar-collapsed:not(.dock-layout) .sidebar {
+    padding-left: 12px;
+    padding-right: 12px;
+}
+body.sidebar-collapsed:not(.dock-layout) .sidebar-menu {
+    padding-left: 0;
+    padding-right: 0;
+}
+body.sidebar-collapsed:not(.dock-layout) .menu-item,
+body.sidebar-collapsed:not(.dock-layout) .sidebar-toggle-btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 0;
+    gap: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+body.sidebar-collapsed:not(.dock-layout) .menu-item svg,
+body.sidebar-collapsed:not(.dock-layout) .sidebar-toggle-btn svg {
+    display: block;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    margin: 0 auto;
+}
+body.sidebar-collapsed:not(.dock-layout) .menu-item-text {
+    display: none !important;
+}
+
+/* A dock é uma barra horizontal: não deve herdar a rolagem vertical da sidebar. */
+body.dock-layout .sidebar {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+}
+body.dock-layout .sidebar-menu {
+    flex: 0 0 auto;
+    width: max-content;
+    height: 60px;
+    min-height: 60px;
+    max-height: 60px;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    overflow-x: visible;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior: none;
+}
+body.dock-layout .sidebar-menu::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+body.dock-layout .menu-item svg {
+    flex: 0 0 18px;
+}
