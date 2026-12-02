@@ -6,7 +6,11 @@ async function renderStockTable() {
     const filteredStock = getFilteredStock();
 
     if(filteredStock.length === 0) {
-        stockTableBody.innerHTML = '<tr><td colspan="9" class="extracted-app-style-1">Nenhum smartphone encontrado.</td></tr>';
+        document.getElementById('stockPagination').style.display = '';
+        stockTableWrapper.style.display = currentViewMode === 'model' ? 'none' : (currentViewMode === 'table' ? 'block' : 'none');
+        stockGridWrapper.style.display = currentViewMode === 'table' ? 'none' : 'block';
+        stockGridContainer.className = currentViewMode === 'model' ? 'stock-model-groups' : 'stock-grid';
+        stockTableBody.innerHTML = '<tr><td colspan="10" class="extracted-app-style-1">Nenhum smartphone encontrado.</td></tr>';
         stockGridContainer.innerHTML = '<div class="extracted-app-style-2">Nenhum smartphone encontrado.</div>';
         document.getElementById('stockPagInfo').textContent = 'Mostrando 0-0 de 0';
         document.getElementById('btnStockPrev').disabled = true;
@@ -16,7 +20,7 @@ async function renderStockTable() {
 
     const start = (currentStockPage - 1) * ITEMS_PER_PAGE;
     const end = Math.min(start + ITEMS_PER_PAGE, filteredStock.length);
-    const paginatedItems = filteredStock.slice(start, end);
+    const paginatedItems = currentViewMode === 'model' ? filteredStock : filteredStock.slice(start, end);
 
     const allChecked = paginatedItems.every(item => selectedItemIds.has(item.id));
     selectAllCheckbox.checked = allChecked && paginatedItems.length > 0;
@@ -96,7 +100,7 @@ async function renderStockTable() {
             details.appendChild(list);
             stockGridContainer.appendChild(details);
         }
-        stockPagInfo.textContent = `${filteredStock.length} aparelhos em ${sortedGroups.length} modelos`;
+        document.getElementById('stockPagInfo').textContent = `${filteredStock.length} aparelhos em ${sortedGroups.length} modelos`;
         document.getElementById('btnStockPrev').disabled = true;
         document.getElementById('btnStockNext').disabled = true;
     } else if (currentViewMode === 'table') {
