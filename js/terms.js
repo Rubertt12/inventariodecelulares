@@ -239,14 +239,14 @@ function exportStockToExcel() {
 
     const available = stockData.filter(item => item.status === 'Disponível');
     const delivered = stockData.filter(item => item.status === 'Entregue');
-    const historyRows = [['Modelo', 'IMEI 1', 'Número de Série', 'Situação do Vínculo', 'Colaborador', 'Matrícula', 'Centro de Custo', 'Destino da Entrega', 'Ticket', 'Entregue por', 'Data da Entrega']];
+    const historyRows = [['Modelo', 'IMEI 1', 'IMEI 2', 'Número de Série', 'Situação do Vínculo', 'Colaborador', 'Matrícula', 'Centro de Custo', 'Destino da Entrega', 'Ticket', 'Entregue por', 'Data da Entrega']];
     stockData.forEach(item => {
         if (item.status === 'Entregue' && item.entrega) {
             const delivery = item.entrega;
-            historyRows.push([item.modelo || '', item.imei1 || '', item.sn || '', 'Atual', delivery.nome || '', delivery.matricula || '', delivery.cc || '', delivery.localidade || '', delivery.ticket || '', delivery.nomeTecnico || '', formatReportDate(delivery.dataEntrega)]);
+            historyRows.push([item.modelo || '', item.imei1 || '', item.imei2 || '', item.sn || '', 'Atual', delivery.nome || '', delivery.matricula || '', delivery.cc || '', delivery.localidade || '', delivery.ticket || '', delivery.nomeTecnico || '', formatReportDate(delivery.dataEntrega)]);
         }
         (Array.isArray(item.history) ? item.history : []).forEach(delivery => {
-            historyRows.push([item.modelo || '', item.imei1 || '', item.sn || '', 'Histórico', delivery.nome || delivery.nome_colaborador || '', delivery.matricula || '', delivery.cc || delivery.centro_custo || '', delivery.localidade || delivery.localidade_entrega || '', delivery.ticket || '', delivery.nomeTecnico || '', formatReportDate(delivery.dataEntrega || delivery.data_entrega)]);
+            historyRows.push([item.modelo || '', item.imei1 || '', item.imei2 || '', item.sn || '', 'Histórico', delivery.nome || delivery.nome_colaborador || '', delivery.matricula || '', delivery.cc || delivery.centro_custo || '', delivery.localidade || delivery.localidade_entrega || '', delivery.ticket || '', delivery.nomeTecnico || '', formatReportDate(delivery.dataEntrega || delivery.data_entrega)]);
         });
     });
 
@@ -254,7 +254,7 @@ function exportStockToExcel() {
     addReportSheet(workbook, 'Disponíveis', [deviceHeader, ...available.map(deviceRow)], [24, 18, 18, 22, 14, 22, 20, 20, 20]);
     addReportSheet(workbook, 'Entregues', [deliveredHeader, ...delivered.map(deliveredRow)], [24, 18, 18, 22, 14, 22, 20, 20, 20, 28, 16, 18, 24, 18, 24, 20]);
     addReportSheet(workbook, 'Todos', [deliveredHeader, ...stockData.map(deliveredRow)], [24, 18, 18, 22, 14, 22, 20, 20, 20, 28, 16, 18, 24, 18, 24, 20]);
-    addReportSheet(workbook, 'Histórico Entregas', historyRows, [24, 18, 22, 18, 28, 16, 18, 24, 18, 24, 20]);
+    addReportSheet(workbook, 'Histórico Entregas', historyRows, [24, 18, 18, 22, 18, 28, 16, 18, 24, 18, 24, 20]);
 
     XLSX.writeFile(workbook, `relatorio_estoque_${new Date().toISOString().slice(0, 10)}.xlsx`);
     showCustomAlert(`Relatório gerado com ${stockData.length} aparelho(s).`, 'success');
