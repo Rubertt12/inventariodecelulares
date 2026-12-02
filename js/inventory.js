@@ -21,7 +21,87 @@ async function renderStockTable() {
     const allChecked = paginatedItems.every(item => selectedItemIds.has(item.id));
     selectAllCheckbox.checked = allChecked && paginatedItems.length > 0;
 
-    if (currentViewMode === 'table') {
+    if (currentViewMode === 'model') {
+        stockTableWrapper.style.display = 'none';
+        stockGridWrapper.style.display = 'block';
+        document.getElementById('stockPagination').style.display = 'none';
+        const groups = new Map();
+        filteredStock.forEach(item => {
+            const modelName = (item.modelo || 'Modelo não informado').trim() || 'Modelo não informado';
+            const key = modelName.toLocaleLowerCase('pt-BR');
+            if (!groups.has(key)) groups.set(key, { name: modelName, items: [] });
+            groups.get(key).items.push(item);
+        });
+        const sortedGroups = [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+        stockGridContainer.className = 'stock-model-groups';
+        for (const group of sortedGroups) {
+            const available = group.items.filter(item => item.status === 'Disponível').length;
+            const delivered = group.items.filter(item => item.status === 'Entregue').length;
+            const sent = group.items.filter(item => item.status === 'Enviado').length;
+            const details = document.createElement('details');
+            details.className = 'stock-model-group';
+            const summary = document.createElement('summary');
+            summary.className = 'stock-model-group-heading';
+            summary.innerHTML = '<span class="stock-model-group-chevron" aria-hidden="true">⌄</span>';
+            const title = document.createElement('strong');
+            title.textContent = group.name;
+            const count = document.createElement('span');
+            count.className = 'stock-model-count';
+            count.textContent = String(group.items.length);
+            const stats = document.createElement('span');
+            stats.className = 'stock-model-stats';
+            stats.textContent = `${available} disponíveis · ${delivered} entregues · ${sent} enviados`;
+            summary.append(title, count, stats);
+            details.appendChild(summary);
+            const list = document.createElement('div');
+            list.className = 'stock-model-device-list';
+            group.items.sort((a, b) => String(a.sn || a.imei1 || '').localeCompare(String(b.sn || b.imei1 || ''), 'pt-BR'));
+            for (const item of group.items) {
+                const row = document.createElement('div');
+                row.className = 'stock-model-device';
+                const check = document.createElement('input');
+                check.type = 'checkbox';
+                check.className = 'batch-checkbox row-checkbox';
+                check.dataset.id = item.id;
+                check.checked = selectedItemIds.has(item.id);
+                const info = document.createElement('div');
+                info.className = 'stock-model-device-info';
+                const identity = document.createElement('strong');
+                identity.textContent = item.sn ? `SN: ${item.sn}` : `IMEI: ${item.imei1 || 'não informado'}`;
+                const identifiers = document.createElement('small');
+                identifiers.textContent = `IMEI 1: ${item.imei1 || '-'}  ·  IMEI 2: ${item.imei2 || '-'}  ·  SN: ${item.sn || '-'}`;
+                const metadata = document.createElement('small');
+                metadata.textContent = `${item.localidade || appSettings.primaryLocation} · ${item.status || 'Sem status'}`;
+                info.append(identity, identifiers, metadata);
+                const actions = document.createElement('div');
+                actions.className = 'stock-model-device-actions';
+                const makeAction = (label, titleText, handler, extraClass = '') => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = `btn btn-secondary btn-sm ${extraClass}`.trim();
+                    button.textContent = label;
+                    button.title = titleText;
+                    button.addEventListener('click', () => handler(item));
+                    return button;
+                };
+                actions.append(
+                    makeAction('Editar', 'Editar aparelho', item => startEdit(item.id, item.modelo, item.localidade || '')),
+                    makeAction('Copiar', 'Copiar dados', item => copyItemData(item.id)),
+                    makeAction('Etiqueta', 'Imprimir etiqueta Zebra', item => printZebraLabel(item.id)),
+                    makeAction('Remover', 'Remover aparelho', item => removeStock(item.id), 'btn-danger')
+                );
+                row.append(check, info, actions);
+                list.appendChild(row);
+            }
+            details.appendChild(list);
+            stockGridContainer.appendChild(details);
+        }
+        stockPagInfo.textContent = `${filteredStock.length} aparelhos em ${sortedGroups.length} modelos`;
+        document.getElementById('btnStockPrev').disabled = true;
+        document.getElementById('btnStockNext').disabled = true;
+    } else if (currentViewMode === 'table') {
+        document.getElementById('stockPagination').style.display = '';
+        stockGridContainer.className = 'stock-grid';
         stockTableWrapper.style.display = 'block';
         stockGridWrapper.style.display = 'none';
 
@@ -165,16 +245,19 @@ async function renderStockTable() {
         });
     });
 
-    document.getElementById('stockPagInfo').textContent = `Mostrando ${start + 1}-${end} de ${filteredStock.length}`;
-    document.getElementById('btnStockPrev').disabled = currentStockPage === 1;
-    document.getElementById('btnStockNext').disabled = end >= filteredStock.length;
+    if (currentViewMode !== 'model') {
+        document.getElementById('stockPagination').style.display = '';
+        document.getElementById('stockPagInfo').textContent = `Mostrando ${start + 1}-${end} de ${filteredStock.length}`;
+        document.getElementById('btnStockPrev').disabled = currentStockPage === 1;
+        document.getElementById('btnStockNext').disabled = end >= filteredStock.length;
+    }
 }
 
 selectAllCheckbox.addEventListener('change', (e) => {
     const filteredStock = getFilteredStock();
     const start = (currentStockPage - 1) * ITEMS_PER_PAGE;
     const end = Math.min(start + ITEMS_PER_PAGE, filteredStock.length);
-    const paginatedItems = filteredStock.slice(start, end);
+    const paginatedItems = currentViewMode === 'model' ? filteredStock : filteredStock.slice(start, end);
 
     paginatedItems.forEach(item => {
         if (e.target.checked) { selectedItemIds.add(item.id); } else { selectedItemIds.delete(item.id); }
@@ -232,16 +315,20 @@ btnApplyBatchEdit.addEventListener('click', async () => {
 });
 
 // --- ALTERADO: Substituídos os eventos individuais de clique pelo evento change do Switch ---
-if (viewToggleCheckbox) {
-    viewToggleCheckbox.addEventListener('change', () => {
-        if (viewToggleCheckbox.checked) {
-            currentViewMode = 'grid';
-        } else {
-            currentViewMode = 'table';
-        }
-        renderStockTable();
-    });
+function setStockViewMode(mode) {
+    currentViewMode = mode;
+    if (viewToggleCheckbox) viewToggleCheckbox.checked = mode === 'grid';
+    document.getElementById('labelViewTable')?.classList.toggle('active', mode === 'table');
+    document.getElementById('labelViewGrid')?.classList.toggle('active', mode === 'grid');
+    document.getElementById('btnStockGroupByModel')?.classList.toggle('active', mode === 'model');
+    renderStockTable();
 }
+if (viewToggleCheckbox) {
+    viewToggleCheckbox.addEventListener('change', () => setStockViewMode(viewToggleCheckbox.checked ? 'grid' : 'table'));
+}
+document.getElementById('btnStockGroupByModel')?.addEventListener('click', () => {
+    setStockViewMode(currentViewMode === 'model' ? 'table' : 'model');
+});
 
 document.getElementById('btnStockPrev').onclick = function() {
     if(currentStockPage > 1) { currentStockPage--; renderStockTable(); }
