@@ -89,6 +89,7 @@ async function connectToDirectory(handle) {
 
     if (typeof window.loadAuditLogs === 'function') await window.loadAuditLogs();
 
+    publishInventoryStockSnapshot();
     updateConnectionStatusUI(true, dirHandle.name);
 
     if (isMigrated) {
@@ -210,6 +211,26 @@ async function saveFiltersToJSONFile() {
 }
 
 
+function publishInventoryStockSnapshot() {
+    try {
+        const items = (Array.isArray(stockData) ? stockData : []).map(item => ({
+            id: item.id,
+            imei1: String(item.imei1 || ''),
+            imei2: String(item.imei2 || ''),
+            sn: String(item.sn || ''),
+            modelo: String(item.modelo || ''),
+            localidade: String(item.localidade || ''),
+            status: String(item.status || '')
+        }));
+        localStorage.setItem('inventario_stock_snapshot_v1', JSON.stringify({
+            updatedAt: new Date().toISOString(),
+            items
+        }));
+    } catch (error) {
+        console.warn('Não foi possível atualizar a cópia local de consulta do estoque:', error);
+    }
+}
+
 async function saveStockData() {
     if (!dirHandle) return;
     try {
@@ -219,6 +240,7 @@ async function saveStockData() {
         const writable = await fileHandle.createWritable();
         await writable.write(jsonContent);
         await writable.close();
+        publishInventoryStockSnapshot();
         if (typeof window.auditStockSave === 'function') await window.auditStockSave(stockData);
     } catch (e) {
         console.error('Erro ao salvar o arquivo banco.json:', e);
