@@ -3173,3 +3173,265 @@ body.dock-layout .sidebar-menu::-webkit-scrollbar {
 body.dock-layout .menu-item svg {
     flex: 0 0 18px;
 }
+
+
+/* Layout mobile: navegação inferior em dock e conteúdo adaptável */
+@media (max-width: 900px) {
+    body.dock-layout {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        height: 100dvh;
+        min-height: 100dvh;
+        overflow: hidden;
+    }
+
+    body.dock-layout .mobile-menu-toggle,
+    body.dock-layout .sidebar-brand,
+    body.dock-layout .sidebar-toggle-wrapper,
+    body.dock-layout .sidebar-profile-slot {
+        display: none !important;
+    }
+
+    body.dock-layout .sidebar {
+        position: fixed !important;
+        inset: auto 0 0 0 !important;
+        z-index: 140;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        width: 100% !important;
+        height: calc(76px + env(safe-area-inset-bottom)) !important;
+        min-height: 76px !important;
+        max-height: none !important;
+        padding: 5px 7px calc(5px + env(safe-area-inset-bottom)) !important;
+        gap: 0 !important;
+        overflow: hidden !important;
+        border: 0 !important;
+        border-top: 1px solid var(--border-color) !important;
+        border-radius: 16px 16px 0 0 !important;
+        transform: none !important;
+        box-shadow: 0 -8px 28px rgba(18, 39, 67, .12) !important;
+        background: var(--sidebar-bg);
+    }
+
+    body.dock-layout .db-status-card {
+        position: fixed !important;
+        z-index: 151;
+        top: max(10px, env(safe-area-inset-top)) !important;
+        left: 10px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        width: auto !important;
+        max-width: calc(100vw - 76px);
+        min-height: 42px;
+        margin: 0 !important;
+        padding: 4px 7px !important;
+        gap: 8px;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--card-bg);
+        color: var(--text-main);
+        box-shadow: 0 4px 16px rgba(0,0,0,.10);
+    }
+
+    body.dock-layout .db-status-card .status-indicator {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        color: var(--text-main);
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    body.dock-layout .db-status-card .status-indicator span {
+        display: inline !important;
+        max-width: 92px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body.dock-layout #btnConnectDir {
+        flex: 0 0 auto;
+        min-height: 32px;
+        padding: 6px 9px;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    body.dock-layout #btnConnectDir .btn-icon-collapsed {
+        display: none;
+    }
+
+    body.dock-layout .sidebar-menu {
+        display: flex !important;
+        flex: 1 1 auto !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        width: 100% !important;
+        height: 64px !important;
+        min-height: 64px !important;
+        max-height: 64px !important;
+        margin: 0 !important;
+        padding: 0 2px !important;
+        gap: 4px !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    body.dock-layout .sidebar-menu::-webkit-scrollbar {
+        display: none;
+    }
+
+    body.dock-layout .menu-item {
+        display: flex !important;
+        flex: 0 0 66px !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 66px !important;
+        min-width: 66px !important;
+        height: 58px !important;
+        min-height: 58px !important;
+        margin: 0 !important;
+        padding: 5px 2px !important;
+        gap: 4px !important;
+        border-radius: 11px;
+        transform: none !important;
+        text-align: center;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body.dock-layout .menu-item svg {
+        display: block !important;
+        flex: 0 0 20px !important;
+        width: 20px !important;
+        height: 20px !important;
+        margin: 0 !important;
+    }
+
+    body.dock-layout .menu-item-text {
+        display: block !important;
+        position: static !important;
+        max-width: 62px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap !important;
+        opacity: 1 !important;
+        transform: none !important;
+        padding: 0 !important;
+        background: transparent !important;
+        color: inherit !important;
+        font-size: 9px !important;
+        line-height: 1.2;
+        pointer-events: none;
+    }
+
+    body.dock-layout .menu-divider {
+        display: none !important;
+    }
+
+    body.dock-layout .sidebar-backdrop {
+        display: none !important;
+    }
+
+    body.dock-layout .main-content {
+        display: block !important;
+        width: 100% !important;
+        height: 100dvh !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: max(66px, calc(env(safe-area-inset-top) + 58px)) 12px calc(94px + env(safe-area-inset-bottom)) !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.dock-layout .view-section.active {
+        width: 100%;
+        min-width: 0;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
+    body.dock-layout .card,
+    body.dock-layout .form-container,
+    body.dock-layout .users-page,
+    body.dock-layout .users-table-card,
+    body.dock-layout .settings-container,
+    body.dock-layout .instructions-container {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    body.dock-layout .table-wrapper,
+    body.dock-layout .table-responsive,
+    body.dock-layout .users-table-wrap,
+    body.dock-layout #stockTableWrapper,
+    body.dock-layout #usedStockTableWrapper {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.dock-layout input,
+    body.dock-layout select,
+    body.dock-layout textarea {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    body.dock-layout .custom-modal .modal-content {
+        width: min(96vw, 620px);
+        max-width: 96vw;
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+@media (max-width: 520px) {
+    body.dock-layout .main-content {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+
+    body.dock-layout .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body.dock-layout .dashboard-header {
+        gap: 5px;
+    }
+
+    body.dock-layout .dashboard-title {
+        font-size: 1.25rem;
+        line-height: 1.25;
+    }
+
+    body.dock-layout .card {
+        padding: 12px;
+    }
+
+    body.dock-layout .db-status-card .status-indicator span {
+        max-width: 72px;
+    }
+
+    body.dock-layout .menu-item {
+        flex-basis: 62px !important;
+        width: 62px !important;
+        min-width: 62px !important;
+    }
+}
