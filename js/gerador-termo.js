@@ -576,7 +576,7 @@ async function gerarPdfIndividual() {
   const identifier = `${r.ticket}:${r.serie}`;
   if (!generatedPdfIds.includes(identifier)) {
     generatedPdfIds.push(identifier);
-    sessionStorage.setItem('updateGeneratedPdfs', JSON.stringify(generatedPdfIds));
+    localStorage.setItem('updateGeneratedPdfs', JSON.stringify(generatedPdfIds));
   }
 }
 
@@ -829,7 +829,7 @@ async function gerarZipLote() {
   // ALTERADO: Salva os identificadores no sessionStorage para a página principal ler ao voltar.
   const processedIds = selecionados.map(r => `${r.ticket}:${r.serie}`);
   const finalIds = [...new Set([...generatedPdfIds, ...processedIds])];
-  sessionStorage.setItem('updateGeneratedPdfs', JSON.stringify(finalIds));
+  localStorage.setItem('updateGeneratedPdfs', JSON.stringify(finalIds));
 
 
   // NOVO: Salva o hash do lote como processado após o sucesso
@@ -910,7 +910,7 @@ function loadInitialData() {
     // Carrega os IDs de PDFs já gerados do sessionStorage, se existirem.
     // Isso é importante para que, ao gerar um PDF individual, a lista de IDs
     // já contenha os termos gerados anteriormente (seja em lote ou individualmente).
-    const storedGeneratedIds = sessionStorage.getItem('currentGeneratedPdfIds');
+    const storedGeneratedIds = localStorage.getItem('currentGeneratedPdfIds');
     if (storedGeneratedIds) {
         try {
             generatedPdfIds = JSON.parse(storedGeneratedIds);
