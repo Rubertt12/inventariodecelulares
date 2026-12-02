@@ -583,9 +583,26 @@ async function gerarPdfIndividual() {
   const blob = await pdfBlobAtual();
   baixarBlob(blob, nomePdf(r));
   mostrarStatus("PDF individual gerado.");
-  // NOVO: Marcar o termo como gerado individualmente
-  const identifier = getGeneratedTermId(r.ticket, r.serie);
-  publishGeneratedTermIds([identifier]);
+  // Registra o PDF individual no histórico e solicita a baixa automática do aparelho no estoque.
+  const generatedAt = new Date().toISOString();
+  const generatedTerm = {
+    modeloTermo: r.modeloTermo || "A56",
+    ticket: r.ticket || "",
+    nome: r.nome || "",
+    matricula: r.matricula || "",
+    local: r.localidade || "",
+    marcaModelo: r.modelo || "",
+    imei1: r.imei1 || "",
+    imei2: r.imei2 || "",
+    sn: r.serie || "",
+    chip: r.chip || "",
+    cc: r.cc || "",
+    nomeTecnico: r.nomeTecnico || "",
+    pdfGeradoEm: generatedAt,
+    origemGeracao: "individual"
+  };
+  const identifier = getGeneratedTermId(r.ticket, r.serie || r.imei1);
+  publishGeneratedTermIds([identifier], [generatedTerm]);
 }
 
 function baixarBlob(blob, nome) {
