@@ -15,8 +15,6 @@
 
     function renderQueue() {
         if (!list || !count) return;
-        queue = queue.filter(id => stockData.some(item => Number(item.id) === id && ['Disponível','Devolvido',undefined].includes(item.status)));
-        saveQueue();
         count.textContent = queue.length;
         list.innerHTML = '';
         if (!queue.length) {
@@ -25,20 +23,19 @@
         }
         queue.forEach(id => {
             const item = stockData.find(entry => Number(entry.id) === id);
-            if (!item) return;
             const row = document.createElement('div');
             row.className = 'term-queue-item';
             const info = document.createElement('div');
             info.className = 'term-queue-item-info';
             const title = document.createElement('strong');
-            title.textContent = item.modelo || 'Aparelho sem modelo';
+            title.textContent = item ? (item.modelo || 'Aparelho sem modelo') : 'Aparelho aguardando carregamento';
             const sub = document.createElement('small');
-            sub.textContent = 'SN: ' + (item.sn || '—') + ' · IMEI: ' + (item.imei1 || '—');
+            sub.textContent = item ? ('SN: ' + (item.sn || '—') + ' · IMEI: ' + (item.imei1 || '—')) : 'Os dados do estoque ainda não foram carregados';
             info.append(title, sub);
             const actions = document.createElement('div');
             actions.className = 'term-queue-item-actions';
             const prepare = document.createElement('button');
-            prepare.type = 'button'; prepare.className = 'btn btn-primary'; prepare.textContent = 'Vincular';
+            prepare.type = 'button'; prepare.className = 'btn btn-primary'; prepare.textContent = 'Vincular'; prepare.disabled = !item || !['Disponível','Devolvido',undefined].includes(item.status);
             prepare.addEventListener('click', () => window.selectDeviceAndSwitchToTermo(id));
             const remove = document.createElement('button');
             remove.type = 'button'; remove.className = 'btn btn-secondary'; remove.textContent = '×'; remove.title = 'Remover da fila';
@@ -96,4 +93,13 @@
 
     renderQueue();
     window.renderTermQueue = renderQueue;
+    if (typeof window.renderAllUI === 'function') {
+        const originalRenderAllUI = window.renderAllUI;
+        window.renderAllUI = function(...args) {
+            const result = originalRenderAllUI.apply(this, args);
+            window.renderTermQueue?.();
+            return result;
+        };
+    }
+    window.addEventListener('load', () => window.renderTermQueue?.());
 })();
