@@ -16,10 +16,21 @@
   const safeText = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   async function writeLogs() {
-    if (typeof dirHandle === 'undefined' || !dirHandle) return;
+    if (typeof dirHandle === 'undefined' || !dirHandle) {
+      throw new Error('A pasta de dados não está conectada nesta sessão.');
+    }
+    const permission = await dirHandle.queryPermission?.({ mode: 'readwrite' });
+    if (permission && permission !== 'granted') {
+      throw new Error('Permissão de gravação não concedida (' + permission + '). Desconecte e vincule a pasta novamente.');
+    }
     const handle = await dirHandle.getFileHandle(LOG_FILE, { create: true });
     const writable = await handle.createWritable();
-    await writable.write(JSON.stringify(auditLogs, null, 2));
+    try {
+      await writable.write(JSON.stringify(auditLogs, null, 2));
+    } catch (error) {
+      try { await writable.abort?.(); } catch (_) {}
+      throw error;
+    }
     await writable.close();
   }
 
@@ -133,7 +144,9 @@
         showCustomAlert(migratedCount + ' registros anteriores recuperados para o relatório de movimentações.', 'success');
       }
     } catch (error) {
-      if (typeof showCustomAlert === 'function') showCustomAlert('O histórico anterior foi identificado, mas não pôde ser salvo em movimentacoes.json. Verifique a permissão da pasta.', 'error');
+      console.error('Falha ao salvar a migração do histórico:', error);
+      const reason = [error?.name, error?.message].filter(Boolean).join(': ') || 'erro desconhecido';
+      if (typeof showCustomAlert === 'function') showCustomAlert('O histórico foi identificado, mas não pôde ser salvo em movimentacoes.json. Detalhe técnico: ' + reason, 'error');
     }
     previousStockSnapshot = clone(Array.isArray(stockData) ? stockData : []);
     initialized = true;
