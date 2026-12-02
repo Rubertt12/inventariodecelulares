@@ -2,6 +2,59 @@
 // --- TERMOS ---
 let isSavingTermo = false;
 
+// Exclusões persistentes do histórico impedem que lotes antigos sejam reaplicados.
+const deletedTermHistory = new Map();
+const DELETED_TERM_HISTORY_KEY = 'inventario_deleted_term_history_v1';
+
+function getTermHistoryKey(term) {
+    const ticket = String(term?.ticket || '').trim().toUpperCase();
+    const serial = String(term?.sn || term?.serie || '').trim().toUpperCase();
+    const imei = String(term?.imei1 || term?.imei2 || '').trim().toUpperCase();
+    return [ticket, serial, imei].join('|');
+}
+
+async function saveDeletedTermHistory() {
+    const records = Array.from(deletedTermHistory, ([key, deletedAt]) => ({ key, deletedAt }));
+    try { localStorage.setItem(DELETED_TERM_HISTORY_KEY, JSON.stringify(records)); } catch (error) {
+        console.warn('Não foi possível salvar as exclusões locais do histórico:', error);
+    }
+    if (!dirHandle) return;
+    try {
+        const fileHandle = await dirHandle.getFileHandle('termos_excluidos.json', { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(JSON.stringify(records, null, 2));
+        await writable.close();
+    } catch (error) {
+        console.error('Não foi possível salvar termos_excluidos.json:', error);
+        throw error;
+    }
+}
+
+window.loadDeletedTermHistory = async function() {
+    deletedTermHistory.clear();
+    try {
+        const local = JSON.parse(localStorage.getItem(DELETED_TERM_HISTORY_KEY) || '[]');
+        if (Array.isArray(local)) local.forEach(entry => {
+            if (entry?.key) deletedTermHistory.set(entry.key, entry.deletedAt || '');
+        });
+    } catch (error) {
+        console.warn('Não foi possível ler as exclusões locais do histórico:', error);
+    }
+    if (dirHandle) {
+        try {
+            const fileHandle = await dirHandle.getFileHandle('termos_excluidos.json', { create: true });
+            const file = await fileHandle.getFile();
+            const stored = JSON.parse(await file.text() || '[]');
+            if (Array.isArray(stored)) stored.forEach(entry => {
+                if (entry?.key) deletedTermHistory.set(entry.key, entry.deletedAt || '');
+            });
+            await saveDeletedTermHistory();
+        } catch (error) {
+            console.error('Não foi possível carregar termos_excluidos.json:', error);
+        }
+    }
+};
+
 function getGeneratedTermId(ticket, serial) {
     return `${String(ticket ?? '').trim().toUpperCase()}:${String(serial ?? '').trim().toUpperCase()}`;
 }
@@ -385,7 +438,11 @@ window.deleteTermoHistory = async function(index) {
     if (!confirm(`Excluir ${label} permanentemente do histórico de termos? Esta ação não altera o status do aparelho no estoque.`)) return;
 
     const removed = termosData.splice(index, 1)[0];
+    const deletedKey = getTermHistoryKey(removed);
+    const deletedAt = new Date().toISOString();
+    if (deletedKey !== '||') deletedTermHistory.set(deletedKey, deletedAt);
     try {
+        await saveDeletedTermHistory();
         await saveToTermosTXTFile();
         await saveToTermosCSVFile();
         const totalPages = Math.max(1, Math.ceil(termosData.filter(term => {
@@ -398,6 +455,8 @@ window.deleteTermoHistory = async function(index) {
         showCustomAlert('Termo removido do histórico com sucesso.', 'success');
     } catch (error) {
         termosData.splice(index, 0, removed);
+        if (deletedKey !== '||') deletedTermHistory.delete(deletedKey);
+        try { await saveDeletedTermHistory(); } catch (persistError) { console.error('Falha ao desfazer a exclusão persistida:', persistError); }
         try {
             await saveToTermosTXTFile();
             await saveToTermosCSVFile();
@@ -871,6 +930,15 @@ async function applyGeneratedTermsPayload(payload) {
 
     incomingTerms.forEach(term => {
         if (!term || typeof term !== 'object') return;
+        const incomingKey = getTermHistoryKey(term);
+        const deletedAt = deletedTermHistory.get(incomingKey);
+        const generatedAt = String(term.pdfGeradoEm || '').trim();
+        if (deletedAt) {
+            // Só uma geração posterior à exclusão pode recriar o registro.
+            if (!generatedAt || new Date(generatedAt).getTime() <= new Date(deletedAt).getTime()) return;
+            deletedTermHistory.delete(incomingKey);
+            void saveDeletedTermHistory();
+        }
         const record = {
             modeloTermo: term.modeloTermo || 'A56',
             ticket: String(term.ticket || '').trim(),
