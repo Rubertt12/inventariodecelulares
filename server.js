@@ -66,8 +66,27 @@ app.post('/api/sign-pdf', express.json({ limit: '5mb' }), async (req, res) => {
             import('@signpdf/placeholder-plain'),
             import('@signpdf/utils')
         ]);
-        const signpdf = signpdfModule.default || signpdfModule;
-        const signer = new P12Signer(Buffer.from(p12Base64, 'base64'));
+
+        // Compatibilidade ESM/CommonJS: o pacote pode expor a classe SignPdf
+        // em vez da instância default usada em exemplos antigos.
+        const candidates = [
+            signpdfModule.default,
+            signpdfModule.signpdf,
+            signpdfModule.SignPdf,
+            signpdfModule
+        ].filter(Boolean);
+        let signpdf = candidates.find(candidate => typeof candidate.sign === 'function');
+        if (!signpdf) {
+            const SignPdfClass = candidates.find(candidate => typeof candidate === 'function');
+            if (SignPdfClass) signpdf = new SignPdfClass();
+        }
+        if (!signpdf || typeof signpdf.sign !== 'function') {
+            throw new Error('API de assinatura incompatível: método sign() não encontrado no pacote @signpdf/signpdf.');
+        }
+
+        const certificateBuffer = Buffer.from(p12Base64, 'base64');
+        if (!certificateBuffer.length) throw new Error('Certificado de assinatura vazio no ambiente do servidor.');
+        const signer = new P12Signer(certificateBuffer);
         const pdfWithPlaceholder = plainAddPlaceholder({
             pdfBuffer,
             reason: 'Aceite eletrônico registrado por: ' + signerSummary,
@@ -84,7 +103,7 @@ app.post('/api/sign-pdf', express.json({ limit: '5mb' }), async (req, res) => {
         res.setHeader('X-Content-Type-Options', 'nosniff');
         return res.status(200).send(signedPdf);
     } catch (error) {
-        console.error('Falha ao assinar PDF:', error && error.message ? error.message : 'erro interno');
+        console.error('Falha ao assinar PDF:', error && error.message ? error.message : 'erro interno', error && error.stack ? error.stack : '');
         return res.status(500).json({ error: 'Não foi possível aplicar a assinatura criptográfica ao PDF. Tente novamente.' });
     }
 });
