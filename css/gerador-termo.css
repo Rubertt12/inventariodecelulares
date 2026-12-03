@@ -625,3 +625,112 @@ html.dark-mode .signature-font-select{background:#3a3a3c;color:#e0e0e0;border-co
   box-shadow: 0 0 0 2px rgba(217, 33, 54, .10);
 }
 .status { white-space: pre-line; }
+
+
+/* Ajuste responsivo do documento A4 no gerador de termos */
+@media (max-width: 700px) {
+  html, body { width:100%; max-width:100%; overflow-x:hidden; }
+  .layout {
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:14px;
+    width:100%;
+    min-width:0;
+    height:auto;
+    min-height:100vh;
+    padding:10px;
+    overflow:visible;
+  }
+  .panel {
+    width:100%;
+    min-width:0;
+    height:auto;
+    padding:12px;
+    overflow:visible;
+  }
+  .sticky { position:static; width:100%; min-width:0; }
+  .tabs { gap:5px; }
+  .tab { min-width:0; padding:9px 5px; font-size:12px; }
+  .grid2 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+  .actions { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .preview-area {
+    width:100%;
+    min-width:0;
+    height:auto;
+    min-height:0;
+    padding:8px;
+    overflow:visible;
+    border-radius:10px;
+  }
+  .page {
+    box-sizing:border-box;
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    min-height:297mm;
+    margin:0 auto;
+    padding:9mm 7mm 25mm;
+    overflow:hidden;
+    overflow-wrap:anywhere;
+    word-break:normal;
+    font-size:9pt;
+    line-height:1.22;
+  }
+  .header {
+    width:100%;
+    height:auto;
+    min-height:18mm;
+    gap:1mm;
+  }
+  .header img {
+    display:block;
+    width:min(73mm, 88%);
+    max-width:100%;
+    max-height:19mm;
+  }
+  .title { font-size:12pt; margin-bottom:4mm; }
+  .ticket, .intro, .section-title, .accessories, .date-line { overflow-wrap:anywhere; }
+  .data-list { margin-left:3mm; padding-left:5mm; }
+  .rules { padding-left:7mm; }
+  .date-line { margin-top:8mm; }
+  .signature { margin-left:0; margin-top:6mm; }
+  .footer {
+    left:5mm;
+    right:5mm;
+    bottom:5mm;
+    width:auto;
+    max-width:calc(100% - 10mm);
+  }
+  .footer img {
+    width:auto;
+    max-width:100%;
+    max-height:12mm;
+    object-fit:contain;
+  }
+  .template-copy { font-size:7.5pt; }
+  .signature-field { max-width:100%; }
+  .signature-config-heading { flex-wrap:wrap; }
+  .batch-toolbar { flex-wrap:wrap; }
+  .batch-toolbar button { flex:1 1 130px; }
+  .logo-editor { grid-template-columns:64px minmax(0,1fr); }
+  .logo-preview { width:64px; max-width:100%; }
+}
+
+/* A captura do PDF mantém sempre as dimensões físicas A4, mesmo em celular. */
+.page.pdf-exporting {
+  box-sizing:border-box!important;
+  width:210mm!important;
+  min-width:210mm!important;
+  max-width:none!important;
+  min-height:297mm!important;
+  padding:12mm 13mm 12mm!important;
+  font-size:10.6pt!important;
+  line-height:1.18!important;
+  overflow:visible!important;
+}
+.page.pdf-exporting .header { height:23mm!important; min-height:0!important; }
+.page.pdf-exporting .header img { width:73mm!important; max-width:none!important; max-height:22mm!important; }
+.page.pdf-exporting .footer { left:0!important; right:0!important; bottom:7mm!important; max-width:none!important; }
+.page.pdf-exporting .footer img { width:116mm!important; max-width:none!important; max-height:14mm!important; }
+.page.pdf-exporting .signature { margin-left:38mm!important; }
