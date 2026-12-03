@@ -8,6 +8,7 @@ const PORT = process.env.API_PORT || 3000;
 
 // --- Middlewares ---
 const path = require('path');
+const crypto = require('crypto');
 
 // Habilita o CORS para que a interface possa fazer requisições para esta API
 app.use(cors());
@@ -89,7 +90,15 @@ app.post('/api/sign-pdf', express.json({ limit: '5mb' }), async (req, res) => {
             subFilter: SUBFILTER_ETSI_CADES_DETACHED
         });
         const signedPdf = await signpdf.sign(pdfWithPlaceholder, signer);
+        const signedText = signedPdf.toString('latin1');
+        const byteRangeMatch = signedText.match(new RegExp('/ByteRange\\s*\\[\\s*0\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*\\]'));
+        if (!byteRangeMatch || !signedText.includes('/Contents') ||
+            Number(byteRangeMatch[2]) + Number(byteRangeMatch[3]) !== signedPdf.length) {
+            throw new Error('O PDF assinado não passou na verificação estrutural do ByteRange.');
+        }
+        const pdfSha256 = crypto.createHash('sha256').update(signedPdf).digest('hex');
 
+        res.setHeader('X-PDF-SHA256', pdfSha256);
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', 'attachment; filename="termo-assinado.pdf"');
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
