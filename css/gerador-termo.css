@@ -593,3 +593,17 @@ html.dark-mode .signature-config p,html.dark-mode .signature-controls small{colo
 
 .page.signature-enabled>.signature{display:none!important}
 .page.pdf-exporting.signature-enabled>.signature{display:block!important}
+
+
+/* Modos de assinatura: desenhar ou digitar com estilos manuscritos */
+.signature-mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.signature-mode-tab{padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#f1f5f9;color:#334155;font-weight:700}
+.signature-mode-tab.active{background:#176b9d;border-color:#176b9d;color:#fff}
+#signatureDrawPanel[hidden],#signatureTypePanel[hidden]{display:none!important}
+#signatureDrawPanel small,#signatureTypePanel small{display:block;margin-top:7px;color:#64748b;font-size:11px}
+.signature-font-select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#1f2937;font:inherit;margin:6px 0 10px}
+.signature-typed-preview{min-height:125px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:repeating-linear-gradient(to bottom,#fff 0,#fff 39px,#e2e8f0 40px);color:#17212b;font-size:clamp(28px,7vw,48px);font-style:italic;text-align:center;overflow-wrap:anywhere}
+html.dark-mode .signature-mode-tab{background:#3a3a3c;color:#e0e0e0;border-color:#545458}
+html.dark-mode .signature-mode-tab.active{background:#0a84ff;color:#fff;border-color:#0a84ff}
+html.dark-mode .signature-font-select{background:#3a3a3c;color:#e0e0e0;border-color:#545458}
+@media(max-width:700px){.signature-typed-preview{min-height:110px;font-size:32px}}
