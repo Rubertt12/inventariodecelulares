@@ -8,7 +8,7 @@ function allowedOrigin(origin) {
     const host = new URL(origin).hostname;
     return host === "inventariodecelulares.vercel.app" ||
       host === "inventariodecelulares-rubertts-projects.vercel.app" ||
-      /^inventariodecelulares-[a-z0-9-]+-rubertts-projects\\.vercel\\.app$/.test(host);
+      /^inventariodecelulares-[a-z0-9-]+-rubertts-projects\.vercel\.app$/.test(host);
   } catch {
     return false;
   }
@@ -51,8 +51,8 @@ module.exports = async function signPdf(req, res) {
 
     const signers = Array.isArray(req.body.signers) ? req.body.signers.slice(0, 5) : [];
     const signerSummary = signers.map(item => {
-      const name = String(item && item.name || "").replace(/[\\r\\n]/g, " ").trim().slice(0, 120);
-      const role = String(item && item.role || "Participante").replace(/[\\r\\n]/g, " ").trim().slice(0, 60);
+      const name = String(item && item.name || "").replace(/[\r\n]/g, " ").trim().slice(0, 120);
+      const role = String(item && item.role || "Participante").replace(/[\r\n]/g, " ").trim().slice(0, 60);
       return name ? name + " (" + role + ")" : "";
     }).filter(Boolean).join("; ");
     if (!signerSummary) return res.status(400).json({ error: "Nenhuma assinatura foi informada no termo." });
