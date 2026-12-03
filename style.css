@@ -4482,3 +4482,29 @@ body,
   height: 0 !important;
   display: none !important;
 }
+
+/* White Mode — contraste da barra superior (marca, relógio e pesquisa) */
+body:not(.dark-mode) .pwa-appbar {
+  color: #182230 !important;
+}
+body:not(.dark-mode) .pwa-appbar .pwa-appbar-brand,
+body:not(.dark-mode) .pwa-appbar .pwa-appbar-brand-name,
+body:not(.dark-mode) .pwa-appbar .pwa-appbar-brand-name span,
+body:not(.dark-mode) .pwa-appbar .pwa-appbar-clock strong,
+body:not(.dark-mode) .pwa-appbar .pwa-appbar-clock span {
+  color: #182230 !important;
+  opacity: 1 !important;
+}
+body:not(.dark-mode) .pwa-appbar .pwa-appbar-search {
+  color: #526174 !important;
+  background: #ffffff !important;
+  border-color: #d7dee8 !important;
+}
+body:not(.dark-mode) .pwa-appbar .pwa-appbar-search svg {
+  color: #526174 !important;
+}
+body:not(.dark-mode) .pwa-appbar .pwa-appbar-search kbd {
+  color: #344256 !important;
+  background: #eef2f7 !important;
+  border-color: #d7dee8 !important;
+}
