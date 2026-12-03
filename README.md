@@ -25,7 +25,7 @@ Para gerar apenas o app Windows sem instalador, inclusive a partir de Linux:
 npm exec electron-builder -- --win --dir
 ```
 
-O executável fica em `release/win-unpacked/Inventario de Celulares VOKE.exe`. Distribua a pasta `win-unpacked` completa, não apenas o `.exe`.
+O executável fica em `release/win-unpacked/Inventario de Celulares.exe`. Distribua a pasta `win-unpacked` completa, não apenas o `.exe`.
 
 O app ainda carrega algumas bibliotecas por CDN; esses recursos precisam de conexão com a internet. A impressão Zebra também depende do QZ Tray instalado na máquina.
 
