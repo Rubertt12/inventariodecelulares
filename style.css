@@ -5079,3 +5079,21 @@ body:not(.dark-mode) .pwa-appbar .pwa-appbar-search kbd {
 @media(max-width:700px){
   .spotlight-modal .spotlight-device-thumb{flex-basis:42px!important}
 }
+
+/* Correção crítica: respeita o atributo hidden nos modais do Spotlight */
+#spotlightBackdrop[hidden],
+#spotlightTermModal[hidden]{
+  display:none!important;
+}
+#spotlightBackdrop:not([hidden]){
+  display:grid!important;
+}
+#spotlightTermModal:not([hidden]){
+  display:flex!important;
+}
+#spotlightBackdrop #spotlightClose{
+  position:relative;
+  z-index:5;
+  cursor:pointer;
+  pointer-events:auto;
+}
