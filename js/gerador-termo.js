@@ -1486,7 +1486,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     let modal=document.getElementById("electronicSignatureModal");
     if(!modal){
       modal=document.createElement("div");modal.id="electronicSignatureModal";modal.className="signature-modal";modal.hidden=true;
-      modal.innerHTML='<div class="signature-dialog" role="dialog" aria-modal="true" aria-labelledby="signatureDialogTitle"><h3 id="signatureDialogTitle">Assinar documento</h3><p id="signatureDialogRole"></p><label for="signatureSignerName">Nome completo de quem está assinando</label><input id="signatureSignerName" maxlength="120" autocomplete="name" placeholder="Digite seu nome completo"><label for="signatureLocation">Localização</label><input id="signatureLocation" maxlength="120" placeholder="Cidade / unidade / local"><label for="signatureReason">Motivo da assinatura</label><textarea id="signatureReason" maxlength="500" rows="2" placeholder="Descreva o motivo ou a confirmação do aceite"></textarea><div class="signature-mode-tabs" role="tablist" aria-label="Modo de assinatura"><button type="button" class="signature-mode-tab active" data-mode="draw">✍️ Desenhar</button><button type="button" class="signature-mode-tab" data-mode="type">⌨️ Digitar</button></div><section id="signatureDrawPanel"><div class="signature-pad-wrap"><canvas id="signatureCanvas" width="1000" height="380"></canvas></div><small>Assine com o dedo ou mouse.</small></section><section id="signatureTypePanel" hidden><label for="signatureFontStyle">Estilo da escrita</label><select id="signatureFontStyle" class="signature-font-select"><option value="Caveat">Natural</option><option value="Dancing Script">Manuscrita</option><option value="Great Vibes">Elegante</option><option value="Pacifico">Marcante</option><option value="Allura">Clássica</option></select><div id="signatureTypedPreview" class="signature-typed-preview">Sua assinatura aparecerá aqui</div><small>O estilo depende das fontes disponíveis no dispositivo.</small></section><label id="signatureBatchConsentWrap" hidden style="display:block;margin:12px 0"><input type="checkbox" id="signatureBatchConsent"> O colaborador confirma o recebimento e concorda com este termo.</label><div class="signature-dialog-actions"><button type="button" class="secondary" id="signatureClear">Limpar</button><div><button type="button" class="secondary" id="signatureCancel">Cancelar</button><button type="button" class="primary" id="signatureSave">Confirmar assinatura</button></div></div></div>';
+      modal.innerHTML='<div class="signature-dialog" role="dialog" aria-modal="true" aria-labelledby="signatureDialogTitle"><h3 id="signatureDialogTitle">Assinar documento</h3><p id="signatureDialogRole"></p><label for="signatureSignerName">Nome completo de quem está assinando</label><input id="signatureSignerName" maxlength="120" autocomplete="name" placeholder="Digite seu nome completo"><label for="signatureLocation">Localização automática</label><input id="signatureLocation" maxlength="160" placeholder="Aguardando localização do navegador" readonly aria-readonly="true"><small id="signatureLocationStatus" role="status">O navegador solicitará permissão para obter a localização.</small><button type="button" class="secondary" id="signatureLocationRefresh">Obter localização</button><label for="signatureReason">Motivo da assinatura</label><textarea id="signatureReason" maxlength="500" rows="2" placeholder="Descreva o motivo ou a confirmação do aceite"></textarea><div class="signature-mode-tabs" role="tablist" aria-label="Modo de assinatura"><button type="button" class="signature-mode-tab active" data-mode="draw">✍️ Desenhar</button><button type="button" class="signature-mode-tab" data-mode="type">⌨️ Digitar</button></div><section id="signatureDrawPanel"><div class="signature-pad-wrap"><canvas id="signatureCanvas" width="1000" height="380"></canvas></div><small>Assine com o dedo ou mouse.</small></section><section id="signatureTypePanel" hidden><label for="signatureFontStyle">Estilo da escrita</label><select id="signatureFontStyle" class="signature-font-select"><option value="Caveat">Natural</option><option value="Dancing Script">Manuscrita</option><option value="Great Vibes">Elegante</option><option value="Pacifico">Marcante</option><option value="Allura">Clássica</option></select><div id="signatureTypedPreview" class="signature-typed-preview">Sua assinatura aparecerá aqui</div><small>O estilo depende das fontes disponíveis no dispositivo.</small></section><label id="signatureBatchConsentWrap" hidden style="display:block;margin:12px 0"><input type="checkbox" id="signatureBatchConsent"> O colaborador confirma o recebimento e concorda com este termo.</label><div class="signature-dialog-actions"><button type="button" class="secondary" id="signatureClear">Limpar</button><div><button type="button" class="secondary" id="signatureCancel">Cancelar</button><button type="button" class="primary" id="signatureSave">Confirmar assinatura</button></div></div></div>';
       document.body.appendChild(modal);
       const cancelBatch=()=>{modal.hidden=true;if(batchSignatureResolver){const resolve=batchSignatureResolver;batchSignatureResolver=null;resolve(false);}};
       modal.addEventListener("click",e=>{if(e.target===modal)cancelBatch();});
@@ -1494,6 +1494,8 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     }
     const canvas=document.getElementById("signatureCanvas"),ctx=canvas.getContext("2d"),nameInput=document.getElementById("signatureSignerName");
     const locationInput=document.getElementById("signatureLocation"),reasonInput=document.getElementById("signatureReason");
+    const locationStatus=document.getElementById("signatureLocationStatus"),locationRefresh=document.getElementById("signatureLocationRefresh");
+    let capturedGeolocation=null;
     const drawPanel=document.getElementById("signatureDrawPanel"),typePanel=document.getElementById("signatureTypePanel");
     const fontSelect=document.getElementById("signatureFontStyle"),typedPreview=document.getElementById("signatureTypedPreview");
     const clearButton=document.getElementById("signatureClear"),saveButton=document.getElementById("signatureSave");
@@ -1509,7 +1511,27 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     nameInput.readOnly=isEmployee;
     nameInput.placeholder=isEmployee?"Nome preenchido automaticamente pelo documento":"Digite o nome completo";
     if(isEmployee){const drawTab=modeButtons.find(b=>b.dataset.mode==="draw");if(drawTab)drawTab.hidden=true;}
-    locationInput.value=field.location||document.getElementById("fCidade")?.value.trim()||document.getElementById("fLocalidade")?.value.trim()||"";
+    locationInput.value=field.location||"";
+    if(field.latitude!=null&&field.longitude!=null)capturedGeolocation={latitude:Number(field.latitude),longitude:Number(field.longitude),accuracy:Number(field.locationAccuracy||0),capturedAt:field.locationCapturedAt||""};
+    const captureBrowserLocation=()=>{
+      if(!navigator.geolocation){locationStatus.textContent="Geolocalização não suportada neste navegador.";locationInput.value="";capturedGeolocation=null;return;}
+      locationStatus.textContent="Solicitando permissão e obtendo coordenadas...";
+      locationRefresh.disabled=true;
+      navigator.geolocation.getCurrentPosition(position=>{
+        const c=position.coords;
+        capturedGeolocation={latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy,capturedAt:new Date(position.timestamp||Date.now()).toISOString()};
+        locationInput.value="Lat. "+c.latitude.toFixed(6)+", Lon. "+c.longitude.toFixed(6)+" (±"+Math.round(c.accuracy)+" m)";
+        locationStatus.textContent="Localização obtida do navegador. Precisão estimada: "+Math.round(c.accuracy)+" metros.";
+        locationRefresh.disabled=false;
+      },error=>{
+        capturedGeolocation=null;locationInput.value="";
+        const messages={1:"Permissão de localização negada. Autorize o acesso nas configurações do navegador.",2:"Não foi possível determinar sua localização. Verifique o GPS/rede e tente novamente.",3:"Tempo esgotado ao obter a localização. Tente novamente."};
+        locationStatus.textContent=messages[error.code]||"Falha ao obter localização.";
+        locationRefresh.disabled=false;
+      },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+    };
+    locationRefresh.onclick=captureBrowserLocation;
+    captureBrowserLocation();
     reasonInput.value=field.reason||(batchMode?"Confirmo o recebimento do equipamento descrito neste termo.":"");
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.lineWidth=4;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#17212b";
     fontSelect.value=field.signatureStyle||"Caveat";
@@ -1528,7 +1550,8 @@ document.addEventListener("DOMContentLoaded", autoDownload);
       if(isEmployee&&!documentName()){setStatus("Preencha o nome do colaborador no documento antes de assinar.");document.getElementById("fNome")?.focus();return;}
       if(isEmployee&&signer.toLocaleLowerCase("pt-BR")!==documentName().toLocaleLowerCase("pt-BR")){setStatus("O nome do assinante não corresponde ao nome do colaborador no documento.");return;}
       if(!signer){nameInput.focus();setStatus("Informe o nome de quem está assinando.");return;}
-      if(batchMode&&(!consentInput?.checked||!locationInput.value.trim()||!reasonInput.value.trim())){setStatus("Para continuar, o colaborador precisa confirmar o aceite e preencher localização e motivo.");return;}
+      if(!capturedGeolocation||!locationInput.value.trim()){setStatus("A localização do navegador é obrigatória. Autorize o acesso e obtenha as coordenadas antes de assinar.");locationStatus.textContent="Localização pendente. Toque em Obter localização e autorize o navegador.";return;}
+      if(batchMode&&(!consentInput?.checked||!reasonInput.value.trim())){setStatus("O colaborador precisa confirmar o aceite e informar o motivo antes de assinar.");return;}
       if(mode==="draw"&&!ink){setStatus("Faça a assinatura no campo antes de confirmar.");return;}
       if(mode==="type"){
         ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -1539,6 +1562,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
         ctx.fillText(signer,canvas.width/2,canvas.height/2);
       }
       field.signature=canvas.toDataURL("image/png");field.signer=signer;field.signatureMethod=mode;
+      field.latitude=capturedGeolocation.latitude;field.longitude=capturedGeolocation.longitude;field.locationAccuracy=capturedGeolocation.accuracy;field.locationCapturedAt=capturedGeolocation.capturedAt;
       field.signatureStyle=mode==="type"?fontSelect.value:"";field.location=locationInput.value.trim();field.reason=reasonInput.value.trim();field.signedAt=new Date().toISOString();
       field.documentName=isEmployee?documentName():"";
       field.evidenceId="SIG-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).slice(2,8).toUpperCase();
@@ -1582,7 +1606,11 @@ document.addEventListener("DOMContentLoaded", autoDownload);
       method:String(f.signatureMethod||"draw").slice(0,20),
       signedAt:String(f.signedAt||""),
       signerEvidenceId:String(f.evidenceId||"").slice(0,80),
-      location:String(f.location||"").slice(0,120),
+      location:String(f.location||"").slice(0,160),
+      latitude:Number.isFinite(Number(f.latitude))?Number(f.latitude):null,
+      longitude:Number.isFinite(Number(f.longitude))?Number(f.longitude):null,
+      locationAccuracy:Number.isFinite(Number(f.locationAccuracy))?Number(f.locationAccuracy):null,
+      locationCapturedAt:String(f.locationCapturedAt||""),
       reason:String(f.reason||"").slice(0,500)
     }));
   };
