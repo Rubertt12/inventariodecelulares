@@ -585,7 +585,8 @@ function nomePdf(r) {
 async function pdfBlobAtual() {
   const elemento = document.getElementById("termo");
   const signatureNodes = Array.from(elemento.querySelectorAll(".signature-field"));
-  if (window.__termBatchExport) signatureNodes.forEach(node => node.classList.add("batch-hidden"));
+  const wasSignatureEnabled = elemento.classList.contains("signature-enabled");
+  if (window.__termBatchExport) { signatureNodes.forEach(node => node.classList.add("batch-hidden")); elemento.classList.remove("signature-enabled"); }
   elemento.classList.add("pdf-exporting");
   try {
     const canvas = await html2canvas(elemento, { scale:2, backgroundColor:"#ffffff", useCORS:true });
@@ -596,6 +597,7 @@ async function pdfBlobAtual() {
     return pdf.output("blob");
   } finally {
     signatureNodes.forEach(node => node.classList.remove("batch-hidden"));
+    if (wasSignatureEnabled) elemento.classList.add("signature-enabled");
     elemento.classList.remove("pdf-exporting");
   }
 }
@@ -1338,6 +1340,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
   const setStatus=message=>{if(status)status.textContent=message;};
   function persist(){state.fingerprint=fingerprint();try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){setStatus("Armazenamento cheio: não foi possível salvar as assinaturas.");}}
   function render(){
+    page.classList.toggle("signature-enabled",!!state.enabled);
     page.querySelectorAll(".signature-field").forEach(n=>n.remove());
     if(!state.enabled)return;
     state.fields.forEach(field=>{
