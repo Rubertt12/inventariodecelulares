@@ -60,28 +60,21 @@ app.post('/api/sign-pdf', express.json({ limit: '5mb' }), async (req, res) => {
         const p12Base64 = process.env.INVENTORY_SIGNING_P12_BASE64;
         if (!p12Base64) return res.status(503).json({ error: 'Certificado próprio ainda não configurado no servidor.' });
 
-        const [{ P12Signer }, signpdfModule, { plainAddPlaceholder }, { SUBFILTER_ETSI_CADES_DETACHED }] = await Promise.all([
+        const [{ P12Signer }, { plainAddPlaceholder }, { SUBFILTER_ETSI_CADES_DETACHED }] = await Promise.all([
             import('@signpdf/signer-p12'),
-            import('@signpdf/signpdf'),
             import('@signpdf/placeholder-plain'),
             import('@signpdf/utils')
         ]);
 
-        // Compatibilidade ESM/CommonJS: o pacote pode expor a classe SignPdf
-        // em vez da instância default usada em exemplos antigos.
-        const candidates = [
-            signpdfModule.default,
-            signpdfModule.signpdf,
-            signpdfModule.SignPdf,
-            signpdfModule
-        ].filter(Boolean);
-        let signpdf = candidates.find(candidate => typeof candidate.sign === 'function');
-        if (!signpdf) {
-            const SignPdfClass = candidates.find(candidate => typeof candidate === 'function');
-            if (SignPdfClass) signpdf = new SignPdfClass();
-        }
+        // O servidor é CommonJS; usar require evita a camada de interop do
+        // dynamic import que estava entregando um namespace sem sign().
+        const signpdfPackage = require('@signpdf/signpdf');
+        const SignPdfClass = signpdfPackage.SignPdf;
+        const signpdf = typeof SignPdfClass === 'function'
+            ? new SignPdfClass()
+            : signpdfPackage.default;
         if (!signpdf || typeof signpdf.sign !== 'function') {
-            throw new Error('API de assinatura incompatível: método sign() não encontrado no pacote @signpdf/signpdf.');
+            throw new Error('Não foi possível inicializar a classe SignPdf do pacote @signpdf/signpdf.');
         }
 
         const certificateBuffer = Buffer.from(p12Base64, 'base64');
