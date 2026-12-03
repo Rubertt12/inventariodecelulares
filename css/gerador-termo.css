@@ -588,7 +588,7 @@ html.dark-mode .signature-config p,html.dark-mode .signature-controls small{colo
 @media(max-width:700px){.signature-config{padding:12px}.signature-config-heading{align-items:flex-start}.signature-field{min-width:39mm;max-width:56mm;min-height:18mm;padding:1.5mm 2mm}.signature-field .signature-preview,.signature-field .signature-placeholder{height:10mm}.signature-dialog{padding:16px}#signatureCanvas{height:165px}}
 
 /* Limpa elementos de edição na captura final do PDF */
-.page.pdf-exporting .signature-field{position:absolute!important;left:var(--signature-left,auto)!important;top:var(--signature-top,auto)!important;right:auto!important;bottom:auto!important;display:flex;width:56mm;max-width:56mm;min-height:24mm;margin:0;border:1px solid #64748b;border-radius:2mm;box-shadow:none;background:#fff;break-inside:avoid;page-break-inside:avoid;cursor:default}
+.page.pdf-exporting .signature-field{position:absolute!important;display:flex;width:56mm;max-width:56mm;min-height:24mm;margin:0;border:1px solid #64748b;border-radius:2mm;box-shadow:none;background:#fff;break-inside:avoid;page-break-inside:avoid;cursor:default}
 .page.pdf-exporting .signature-field .signature-seal-heading{color:#475569}
 .page.pdf-exporting .signature-remove{display:none!important}
 
