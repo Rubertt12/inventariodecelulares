@@ -427,6 +427,12 @@ function initializeDockPreview() {
     if (!sidebarMenu) return;
 
     const showPreview = (menuItem) => {
+        // Em celulares e tablets, tocar no atalho deve navegar diretamente,
+        // sem abrir a miniatura/preview da página.
+        if (window.matchMedia('(max-width: 900px)').matches) {
+            dockPreviewContainer.classList.remove('visible');
+            return;
+        }
         if (!document.body.classList.contains('dock-layout')) return;
 
         clearTimeout(dockPreviewTimeout);
