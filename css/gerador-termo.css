@@ -569,7 +569,11 @@ html.dark-mode .stock-import-mark{background:#30465a;color:#c5e4ff;}
 #signatureConfigStatus{font-size:12px;color:#176b9d}
 .signature-field{position:absolute;z-index:8;width:48mm;max-width:48mm;min-height:12mm;padding:1mm 1.5mm;border:1px dashed #94a3b8;border-radius:2mm;background:rgba(255,255,255,.72);color:#17212b;box-shadow:none;cursor:grab;touch-action:none;user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
 .signature-field:active{cursor:grabbing}.signature-field.signature-stamp.signed{border:0;background:transparent;padding:0;min-height:0;width:42mm;max-width:42mm;gap:0}
-.signature-field .signature-preview{height:12mm;max-width:100%;object-fit:contain;align-self:center}
+.signature-field .signature-preview{display:block;width:100%;height:auto;max-height:20mm;object-fit:contain;align-self:center;pointer-events:none}
+.signature-field .signature-resize-handle{position:absolute;right:-6px;bottom:-6px;width:14px;height:14px;border:2px solid #fff;border-radius:4px;background:#176b9d;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:nwse-resize;touch-action:none;z-index:3}
+.signature-field .signature-resize-handle:after{content:"";position:absolute;inset:3px;border-right:1px solid #fff;border-bottom:1px solid #fff}
+.signature-field:not(:hover) .signature-resize-handle{opacity:.55}
+.signature-field .signature-resize-handle:hover{opacity:1;transform:scale(1.12)}
 .signature-field .signature-placeholder{height:10mm;width:100%;display:grid;place-items:center;color:#94a3b8;font-size:8pt}
 .signature-field .signature-meta{font-size:6.5pt;text-align:center;color:#64748b;line-height:1.2;margin-top:0}
 .signature-field .signature-remove{position:absolute;right:-7px;top:-8px;border:0;border-radius:50%;width:20px;height:20px;padding:0;background:#dc3545;color:white;font-size:13px;line-height:20px;cursor:pointer}
@@ -590,7 +594,8 @@ html.dark-mode .signature-config p,html.dark-mode .signature-controls small{colo
 
 /* Limpa elementos de edição na captura final do PDF */
 .page.pdf-exporting .signature-field{position:absolute!important;display:flex;width:42mm!important;max-width:42mm!important;min-height:0!important;height:auto!important;margin:0;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;break-inside:avoid;page-break-inside:avoid;cursor:default}
-.page.pdf-exporting .signature-field .signature-preview{height:12mm!important;max-width:100%;object-fit:contain}
+.page.pdf-exporting .signature-field .signature-preview{display:block;width:100%!important;height:auto!important;max-height:20mm;max-width:100%;object-fit:contain}
+.page.pdf-exporting .signature-field .signature-resize-handle{display:none!important}
 .page.pdf-exporting .signature-field .signature-meta{font-size:6.5pt;text-align:center;color:#64748b;margin:0}
 .page.pdf-exporting .signature-remove{display:none!important}
 
