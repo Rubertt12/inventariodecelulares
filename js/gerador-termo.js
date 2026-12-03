@@ -582,6 +582,29 @@ function nomePdf(r) {
   return `${local}_TR_Celular_${r.modeloTermo || "A56"}_${nome}_NS_${serie}.pdf`;
 }
 
+async function signPdfWithSystemCertificate(blob) {
+  const client = window.inventorySupabase || (window.parent && window.parent.inventorySupabase);
+  if (!client) throw new Error("Não foi possível acessar a sessão do inventário. Recarregue a página e entre novamente.");
+  const { data: { session }, error: sessionError } = await client.auth.getSession();
+  if (sessionError || !session?.access_token) throw new Error("Sua sessão expirou. Entre novamente no inventário para assinar.");
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const chunks = [];
+  for (let i = 0; i < bytes.length; i += 0x8000) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 0x8000)));
+  const pdfBase64 = btoa(chunks.join(""));
+  const signers = typeof window.getElectronicSignatureMetadata === "function" ? window.getElectronicSignatureMetadata() : [];
+  const response = await fetch("/api/sign-pdf", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
+    body: JSON.stringify({ pdfBase64, signers })
+  });
+  if (!response.ok) {
+    let message = "Não foi possível assinar o PDF.";
+    try { message = (await response.json()).error || message; } catch {}
+    throw new Error(message);
+  }
+  return await response.blob();
+}
+
 async function pdfBlobAtual() {
   const elemento = document.getElementById("termo");
   const signatureNodes = Array.from(elemento.querySelectorAll(".signature-field"));
@@ -594,7 +617,11 @@ async function pdfBlobAtual() {
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ orientation:"portrait", unit:"mm", format:"a4" });
     pdf.addImage(img,"JPEG",0,0,210,297);
-    return pdf.output("blob");
+    const pdfBlob = pdf.output("blob");
+    if (!window.__termBatchExport && elemento.classList.contains("signature-enabled")) {
+      return await signPdfWithSystemCertificate(pdfBlob);
+    }
+    return pdfBlob;
   } finally {
     signatureNodes.forEach(node => node.classList.remove("batch-hidden"));
     if (wasSignatureEnabled) elemento.classList.add("signature-enabled");
@@ -1410,6 +1437,9 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     };
     modal.hidden=false;nameInput.focus();
   }
+  window.getElectronicSignatureMetadata=function(){
+    return state.fields.filter(f=>f.signature&&f.signer).map(f=>({name:String(f.signer).slice(0,120),role:String(f.role||"Participante").slice(0,60)}));
+  };
   window.validateElectronicSignatures=function(){if(!state.enabled)return true;if(!state.fields.length){setStatus("Adicione pelo menos um campo de assinatura ou desative a assinatura eletrônica.");return false;}const pending=state.fields.filter(f=>!f.signature||!f.signer);if(pending.length){setStatus("Falta assinar "+pending.length+" campo(s). Toque em cada campo antes de gerar o PDF.");return false;}return true;};
   enabledInput.checked=!!state.enabled;controls.hidden=!state.enabled;
   enabledInput.addEventListener("change",()=>{state.enabled=enabledInput.checked;controls.hidden=!state.enabled;persist();render();setStatus(state.enabled?"Assinatura ativada. Adicione e posicione os campos.":"Assinatura desativada. O termo será gerado sem assinaturas.");});
