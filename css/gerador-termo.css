@@ -567,9 +567,9 @@ html.dark-mode .stock-import-mark{background:#30465a;color:#c5e4ff;}
 .signature-toggle{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:13px;font-weight:700}
 .signature-controls{display:grid;gap:10px;margin-top:12px}.signature-controls[hidden]{display:none!important}
 #signatureConfigStatus{font-size:12px;color:#176b9d}
-.signature-field{position:absolute;z-index:8;width:48mm;max-width:48mm;min-height:12mm;padding:1mm 1.5mm;border:1px dashed #94a3b8;border-radius:2mm;background:rgba(255,255,255,.72);color:#17212b;box-shadow:none;cursor:grab;touch-action:none;user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
-.signature-field:active{cursor:grabbing}.signature-field.signature-stamp.signed{border:0;background:transparent;padding:0;min-height:0;width:42mm;max-width:42mm;gap:0}
-.signature-field .signature-preview{display:block;width:100%;height:auto;max-height:20mm;object-fit:contain;align-self:center;pointer-events:none}
+.signature-field{position:absolute;z-index:8;width:48mm;max-width:none;min-width:0;min-height:12mm;padding:1mm 1.5mm;border:1px dashed #94a3b8;border-radius:2mm;background:rgba(255,255,255,.72);color:#17212b;box-shadow:none;cursor:grab;touch-action:none;user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.signature-field:active{cursor:grabbing}.signature-field.signature-stamp.signed{border:0;background:transparent;padding:0;min-height:0;width:42mm;max-width:none;min-width:0;gap:0}
+.signature-field .signature-preview{display:block;width:100%;height:auto;max-height:none;object-fit:contain;align-self:center;pointer-events:none}
 .signature-field .signature-resize-handle{position:absolute;right:-6px;bottom:-6px;width:14px;height:14px;border:2px solid #fff;border-radius:4px;background:#176b9d;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:nwse-resize;touch-action:none;z-index:3}
 .signature-field .signature-resize-handle:after{content:"";position:absolute;inset:3px;border-right:1px solid #fff;border-bottom:1px solid #fff}
 .signature-field:not(:hover) .signature-resize-handle{opacity:.55}
@@ -590,11 +590,11 @@ html.dark-mode .stock-import-mark{background:#30465a;color:#c5e4ff;}
 .signature-dialog-actions div{display:flex;gap:8px}.signature-dialog-actions button{padding:10px 14px;border-radius:9px}
 html.dark-mode .signature-config{background:#292f38;border-color:#424c59}html.dark-mode .signature-config h3{color:#e5e7eb}
 html.dark-mode .signature-config p,html.dark-mode .signature-controls small{color:#aab4c2}
-@media(max-width:700px){.signature-config{padding:12px}.signature-config-heading{align-items:flex-start}.signature-field{min-width:39mm;max-width:56mm;min-height:18mm;padding:1.5mm 2mm}.signature-field .signature-preview{max-height:20mm}.signature-field .signature-placeholder{height:10mm}.signature-dialog{padding:16px}#signatureCanvas{height:165px}}
+@media(max-width:700px){.signature-config{padding:12px}.signature-config-heading{align-items:flex-start}.signature-field{min-width:0;max-width:none;min-height:18mm;padding:1.5mm 2mm}.signature-field .signature-preview{max-height:none}.signature-field .signature-placeholder{height:10mm}.signature-dialog{padding:16px}#signatureCanvas{height:165px}}
 
 /* Limpa elementos de edição na captura final do PDF */
-.page.pdf-exporting .signature-field{position:absolute!important;display:flex;max-width:85mm!important;min-height:0!important;height:auto!important;margin:0;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;break-inside:avoid;page-break-inside:avoid;cursor:default}
-.page.pdf-exporting .signature-field .signature-preview{display:block;width:100%!important;height:auto!important;max-height:20mm;max-width:100%;object-fit:contain}
+.page.pdf-exporting .signature-field{position:absolute!important;display:flex;max-width:none!important;min-width:0!important;min-height:0!important;height:auto!important;margin:0;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;break-inside:avoid;page-break-inside:avoid;cursor:default}
+.page.pdf-exporting .signature-field .signature-preview{display:block;width:100%!important;height:auto!important;max-height:none;max-width:100%;object-fit:contain}
 .page.pdf-exporting .signature-field .signature-resize-handle{display:none!important}
 .page.pdf-exporting .signature-field .signature-meta{font-size:6.5pt;text-align:center;color:#64748b;margin:0}
 .page.pdf-exporting .signature-remove{display:none!important}
