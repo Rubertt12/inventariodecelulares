@@ -593,7 +593,7 @@ html.dark-mode .signature-config p,html.dark-mode .signature-controls small{colo
 @media(max-width:700px){.signature-config{padding:12px}.signature-config-heading{align-items:flex-start}.signature-field{min-width:0;max-width:none;min-height:18mm;padding:1.5mm 2mm}.signature-field .signature-preview{max-height:none}.signature-field .signature-placeholder{height:10mm}.signature-dialog{padding:16px}#signatureCanvas{height:165px}}
 
 /* Limpa elementos de edição na captura final do PDF */
-.page.pdf-exporting .signature-field{position:absolute!important;display:flex;max-width:none!important;min-width:0!important;min-height:0!important;height:auto!important;margin:0;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;break-inside:avoid;page-break-inside:avoid;cursor:default}
+.page.pdf-exporting .signature-field{position:absolute!important;display:flex;max-width:none!important;min-width:0!important;min-height:0!important;margin:0;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;break-inside:avoid;page-break-inside:avoid;cursor:default}
 .page.pdf-exporting .signature-field .signature-preview{display:block;width:100%!important;height:100%!important;max-height:none;max-width:100%;object-fit:fill}
 .page.pdf-exporting .signature-field .signature-resize-handle{display:none!important}
 .page.pdf-exporting .signature-field .signature-meta{font-size:6.5pt;text-align:center;color:#64748b;margin:0}
