@@ -1284,6 +1284,17 @@ document.addEventListener("DOMContentLoaded", autoDownload);
   previous.addEventListener("click", () => move(-1));
   next.addEventListener("click", () => move(1));
 
+  // Navegação pelo teclado: setas esquerda/direita, sem interferir na edição de campos.
+  document.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const target = event.target;
+    if (target && (target.isContentEditable || target.closest("input, textarea, select, [contenteditable='true']"))) return;
+    if (!shell.isConnected || !termo.isConnected) return;
+    event.preventDefault();
+    move(event.key === "ArrowLeft" ? -1 : 1);
+  });
+
   // Botões laterais de navegação do mouse: voltar (4) e avançar (5).
   shell.addEventListener("auxclick", event => {
     if (event.button !== 3 && event.button !== 4) return;
