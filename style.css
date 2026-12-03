@@ -5097,3 +5097,10 @@ body:not(.dark-mode) .pwa-appbar .pwa-appbar-search kbd {
   cursor:pointer;
   pointer-events:auto;
 }
+
+/* Status do Spotlight: cada estado operacional tem cor própria */
+.spotlight-modal .spotlight-result-status.is-sent{background:#eaf2ff!important;color:#2866bd!important}
+.spotlight-modal .spotlight-result-status.is-returned{background:#f1eafa!important;color:#7650a8!important}
+.spotlight-modal .spotlight-result-status.is-unknown{background:#f1f3f5!important;color:#596579!important}
+.spotlight-modal .spotlight-filter-row button[data-status="Enviado"].active{background:#2866bd!important;color:#fff!important}
+.spotlight-modal .spotlight-filter-row button[data-status="Devolvido"].active{background:#7650a8!important;color:#fff!important}
