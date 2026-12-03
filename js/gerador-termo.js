@@ -1401,7 +1401,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
   try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");if(saved&&typeof saved==="object")state={...state,...saved,fields:Array.isArray(saved.fields)?saved.fields:[]};}catch(e){console.warn("Falha ao carregar assinaturas",e);}
   const fingerprint=()=>["fTicket","fNome","fMatricula","fSerie"].map(id=>document.getElementById(id)?.value.trim()||"").join("|").toLocaleLowerCase("pt-BR");
   let currentFingerprint=fingerprint();
-  if(state.fingerprint&&state.fingerprint!==currentFingerprint)state.fields=state.fields.map(f=>({...f,signature:"",signer:"",signedAt:"",evidenceId:""}));
+  if(state.fingerprint&&state.fingerprint!==currentFingerprint)state.fields=state.fields.map(f=>({...f,signature:"",signer:"",location:"",reason:"",signedAt:"",evidenceId:""}));
   state.fingerprint=currentFingerprint;
   const setStatus=message=>{if(status)status.textContent=message;};
   function persist(){state.fingerprint=fingerprint();try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){setStatus("Armazenamento cheio: não foi possível salvar as assinaturas.");}}
