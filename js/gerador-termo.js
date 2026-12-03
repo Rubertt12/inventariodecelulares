@@ -586,6 +586,7 @@ async function pdfBlobAtual() {
   const elemento = document.getElementById("termo");
   const signatureNodes = Array.from(elemento.querySelectorAll(".signature-field"));
   if (window.__termBatchExport) signatureNodes.forEach(node => node.classList.add("batch-hidden"));
+  elemento.classList.add("pdf-exporting");
   try {
     const canvas = await html2canvas(elemento, { scale:2, backgroundColor:"#ffffff", useCORS:true });
     const img = canvas.toDataURL("image/jpeg",0.96);
@@ -595,6 +596,7 @@ async function pdfBlobAtual() {
     return pdf.output("blob");
   } finally {
     signatureNodes.forEach(node => node.classList.remove("batch-hidden"));
+    elemento.classList.remove("pdf-exporting");
   }
 }
 
@@ -1345,7 +1347,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
       if(field.signature){const img=document.createElement("img");img.className="signature-preview";img.src=field.signature;img.alt="Assinatura manuscrita";node.appendChild(img);}
       else{const placeholder=document.createElement("div");placeholder.className="signature-placeholder";placeholder.textContent="Toque para assinar";node.appendChild(placeholder);}
       const label=document.createElement("div");label.className="signature-role";label.textContent=field.role;node.appendChild(label);
-      if(field.signature){const meta=document.createElement("div");meta.className="signature-meta";meta.textContent=(field.signer?field.signer+" · ":"")+(field.signedAt?new Date(field.signedAt).toLocaleString("pt-BR"):"");node.appendChild(meta);}
+      if(field.signature){const meta=document.createElement("div");meta.className="signature-meta";meta.textContent=(field.signer?field.signer+" · ":"")+(field.signedAt?new Date(field.signedAt).toLocaleString("pt-BR"):"")+(field.evidenceId?" · "+field.evidenceId:"");node.appendChild(meta);}
       const remove=document.createElement("button");remove.type="button";remove.className="signature-remove";remove.textContent="×";remove.title="Remover campo";remove.setAttribute("aria-label","Remover campo");node.appendChild(remove);
       bindDrag(node,field);page.appendChild(node);
     });
