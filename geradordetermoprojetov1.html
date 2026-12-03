@@ -245,6 +245,14 @@
         </div>
       </section>
 
+      <section class="signature-config" aria-labelledby="signatureConfigTitle">
+        <div class="signature-config-heading"><div><h3 id="signatureConfigTitle">Assinatura eletrônica</h3><p>Opcional. Configure os campos e assine diretamente no documento.</p></div><label class="signature-toggle"><input type="checkbox" id="signatureEnabled"> Ativar</label></div>
+        <div id="signatureControls" class="signature-controls" hidden>
+          <div class="field"><label for="signatureRole">Quem vai assinar?</label><select id="signatureRole"><option value="Colaborador">Colaborador / Recebedor</option><option value="Responsável pela entrega">Responsável pela entrega</option><option value="Testemunha">Testemunha</option><option value="Outro participante">Outro participante</option></select></div>
+          <button type="button" class="secondary" id="addSignatureField">＋ Adicionar campo no documento</button>
+          <small>Arraste o campo para posicionar. Toque nele para assinar. A posição fica salva neste computador.</small><div id="signatureConfigStatus" role="status" aria-live="polite"></div>
+        </div>
+      </section>
       <div id="status" class="status"></div>
     </div>
   </div>
