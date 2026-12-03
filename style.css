@@ -5277,3 +5277,21 @@ body.dark-mode #spotlightBackdrop .spotlight-empty{background:#2b3441!important;
   #spotlightBackdrop .spotlight-result-status{padding:4px 6px!important;font-size:.59rem!important}
   #spotlightBackdrop .spotlight-footer{padding:7px 10px!important}
 }
+
+
+/* O visualizador do termo deve ficar acima da janela flutuante do Spotlight */
+#spotlightTermModal:not([hidden]){
+  position:fixed!important;
+  inset:0!important;
+  z-index:10070!important;
+  display:grid!important;
+  place-items:center!important;
+  background:rgba(8,15,25,.68)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(120%)!important;
+  backdrop-filter:blur(10px) saturate(120%)!important;
+}
+#spotlightTermModal[hidden]{display:none!important}
+#spotlightTermModal .spotlight-term-document-dialog{
+  position:relative!important;
+  z-index:1!important;
+}
