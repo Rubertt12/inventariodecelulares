@@ -5104,3 +5104,176 @@ body:not(.dark-mode) .pwa-appbar .pwa-appbar-search kbd {
 .spotlight-modal .spotlight-result-status.is-unknown{background:#f1f3f5!important;color:#596579!important}
 .spotlight-modal .spotlight-filter-row button[data-status="Enviado"].active{background:#2866bd!important;color:#fff!important}
 .spotlight-modal .spotlight-filter-row button[data-status="Devolvido"].active{background:#7650a8!important;color:#fff!important}
+
+
+/* Spotlight — janela flutuante central, inspirada no macOS */
+#spotlightBackdrop[hidden], #spotlightTermModal[hidden]{display:none!important}
+#spotlightBackdrop:not([hidden]){
+  position:fixed!important;inset:0!important;z-index:10050!important;
+  display:grid!important;place-items:center!important;
+  padding:24px!important;overflow:auto!important;
+  background:rgba(13,22,36,.38)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(135%)!important;
+  backdrop-filter:blur(13px) saturate(135%)!important;
+  animation:spotlightBackdropIn .16s ease-out both;
+}
+#spotlightBackdrop:not([hidden])>.spotlight-modal{
+  position:relative!important;inset:auto!important;transform:none!important;
+  width:min(720px,calc(100vw - 32px))!important;
+  max-width:720px!important;max-height:min(78vh,760px)!important;
+  display:flex!important;flex-direction:column!important;
+  overflow:hidden!important;margin:0!important;
+  border:1px solid rgba(255,255,255,.68)!important;
+  border-radius:19px!important;
+  background:rgba(250,252,255,.96)!important;color:#182438!important;
+  box-shadow:0 28px 90px rgba(8,20,40,.30),0 3px 12px rgba(8,20,40,.12)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(160%)!important;
+  backdrop-filter:blur(28px) saturate(160%)!important;
+  animation:spotlightWindowIn .19s cubic-bezier(.2,.8,.2,1) both;
+}
+#spotlightBackdrop .spotlight-search-header{
+  flex:0 0 auto!important;display:flex!important;align-items:center!important;
+  gap:13px!important;margin:0!important;padding:17px 20px!important;
+  min-height:66px!important;border:0!important;border-bottom:1px solid #e6ebf2!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+#spotlightBackdrop .spotlight-search-header svg{width:22px!important;height:22px!important;stroke:#347ee5!important;flex:none}
+#spotlightBackdrop .spotlight-search-header input{
+  min-width:0!important;min-height:34px!important;padding:0!important;
+  border:0!important;outline:0!important;background:transparent!important;
+  color:#17243a!important;font-size:1.03rem!important;font-weight:500!important;
+}
+#spotlightBackdrop .spotlight-search-header input::placeholder{color:#8a96a8!important}
+#spotlightBackdrop .spotlight-search-header kbd{
+  flex:none;padding:4px 7px!important;border:1px solid #dfe5ed!important;
+  border-radius:6px!important;background:#f4f6f9!important;color:#6b7789!important;
+}
+#spotlightBackdrop #spotlightClose{
+  flex:none!important;width:28px!important;height:28px!important;display:grid!important;
+  place-items:center!important;border:0!important;border-radius:8px!important;
+  background:transparent!important;color:#718096!important;font-size:22px!important;
+  cursor:pointer!important;pointer-events:auto!important;
+}
+#spotlightBackdrop #spotlightClose:hover{background:#e9eef5!important;color:#26364d!important}
+#spotlightBackdrop .spotlight-filter-row{
+  flex:0 0 auto!important;display:flex!important;flex-wrap:wrap!important;gap:6px!important;
+  padding:11px 18px!important;border:0!important;border-bottom:1px solid #edf0f5!important;
+  background:transparent!important;
+}
+#spotlightBackdrop .spotlight-filter-row button{
+  padding:6px 11px!important;border:1px solid transparent!important;border-radius:8px!important;
+  background:transparent!important;color:#68768a!important;font-size:.73rem!important;font-weight:650!important;
+}
+#spotlightBackdrop .spotlight-filter-row button:hover{background:#edf3fc!important;color:#2d65ad!important}
+#spotlightBackdrop .spotlight-filter-row button.active{
+  background:#e8f1ff!important;border-color:#d4e4ff!important;color:#2168c5!important;box-shadow:none!important;
+}
+#spotlightBackdrop .spotlight-results-heading{
+  flex:0 0 auto!important;display:flex!important;justify-content:space-between!important;
+  gap:12px!important;padding:13px 22px 7px!important;
+  color:#7a8799!important;font-size:.72rem!important;letter-spacing:0!important;text-transform:none!important;
+}
+#spotlightBackdrop .spotlight-results-heading span:last-child{color:#77859a!important;font-variant-numeric:tabular-nums}
+#spotlightBackdrop .spotlight-results{
+  flex:1 1 auto!important;min-height:100px!important;max-height:52vh!important;
+  overflow:auto!important;padding:3px 12px 13px!important;background:transparent!important;
+  overscroll-behavior:contain;
+}
+#spotlightBackdrop .spotlight-result-row{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  margin:2px 0!important;padding:2px 4px!important;
+  border:1px solid transparent!important;border-radius:12px!important;background:transparent!important;
+}
+#spotlightBackdrop .spotlight-result-row:hover,
+#spotlightBackdrop .spotlight-result-row.selected{
+  background:#edf4ff!important;border-color:#dce9fb!important;
+}
+#spotlightBackdrop .spotlight-result{
+  position:relative!important;display:flex!important;align-items:center!important;
+  flex:1 1 auto!important;min-width:0!important;gap:12px!important;
+  padding:9px!important;border:0!important;border-radius:9px!important;
+  background:transparent!important;color:#1b2a40!important;text-align:left!important;
+}
+#spotlightBackdrop .spotlight-device-thumb{
+  position:relative!important;inset:auto!important;transform:none!important;float:none!important;
+  display:grid!important;place-items:center!important;flex:0 0 42px!important;
+  width:42px!important;height:46px!important;margin:0!important;overflow:hidden!important;
+  border-radius:11px!important;background:#eaf1fc!important;color:#3478d1!important;
+}
+#spotlightBackdrop .spotlight-device-thumb svg{position:static!important;width:25px!important;height:35px!important;transform:none!important}
+#spotlightBackdrop .spotlight-result-main{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;gap:4px!important}
+#spotlightBackdrop .spotlight-result-main strong{color:#1b2a40!important;font-size:.83rem!important;font-weight:700!important}
+#spotlightBackdrop .spotlight-result-main small{color:#77859a!important;font-size:.68rem!important;overflow-wrap:anywhere}
+#spotlightBackdrop .spotlight-result-status{
+  flex:none!important;padding:5px 9px!important;border-radius:99px!important;
+  background:#f0f3f7!important;color:#66758a!important;font-size:.65rem!important;white-space:nowrap!important;
+}
+#spotlightBackdrop .spotlight-result-status.is-available{background:#e8f7ef!important;color:#168258!important}
+#spotlightBackdrop .spotlight-result-status.is-sent{background:#eaf2ff!important;color:#2866bd!important}
+#spotlightBackdrop .spotlight-result-status.is-delivered{background:#fff4e2!important;color:#a56b16!important}
+#spotlightBackdrop .spotlight-result-status.is-returned{background:#f1eafa!important;color:#7650a8!important}
+#spotlightBackdrop .spotlight-result-status.is-unknown{background:#f1f3f5!important;color:#596579!important}
+#spotlightBackdrop .spotlight-term-icon-button{flex:none!important;width:34px!important;height:34px!important;border-radius:9px!important}
+#spotlightBackdrop .spotlight-footer{
+  flex:0 0 auto!important;display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:10px!important;min-height:48px!important;padding:8px 16px!important;
+  border-top:1px solid #e9edf3!important;background:rgba(247,249,252,.82)!important;
+  color:#8490a1!important;font-size:.68rem!important;
+}
+#spotlightBackdrop .spotlight-footer button{
+  padding:7px 10px!important;border:1px solid #dfe6ef!important;border-radius:8px!important;
+  background:#fff!important;color:#486487!important;font-size:.69rem!important;
+}
+#spotlightBackdrop .spotlight-empty{margin:6px!important;padding:28px 12px!important;border-radius:12px!important;background:#f7f9fc!important;color:#78869a!important}
+body.dark-mode #spotlightBackdrop:not([hidden]){background:rgba(0,0,0,.48)!important}
+body.dark-mode #spotlightBackdrop:not([hidden])>.spotlight-modal{
+  background:rgba(34,39,48,.96)!important;color:#e7edf6!important;
+  border-color:rgba(255,255,255,.12)!important;box-shadow:0 30px 90px rgba(0,0,0,.55)!important;
+}
+body.dark-mode #spotlightBackdrop .spotlight-search-header{border-color:#3c4655!important}
+body.dark-mode #spotlightBackdrop .spotlight-search-header input{color:#eef3fa!important}
+body.dark-mode #spotlightBackdrop .spotlight-search-header input::placeholder{color:#8996a8!important}
+body.dark-mode #spotlightBackdrop .spotlight-search-header kbd{background:#303846!important;border-color:#465164!important;color:#b7c2d1!important}
+body.dark-mode #spotlightBackdrop #spotlightClose{color:#aab6c6!important}
+body.dark-mode #spotlightBackdrop #spotlightClose:hover{background:#3a4555!important;color:#fff!important}
+body.dark-mode #spotlightBackdrop .spotlight-filter-row{border-color:#3c4655!important}
+body.dark-mode #spotlightBackdrop .spotlight-filter-row button{color:#aeb9c8!important}
+body.dark-mode #spotlightBackdrop .spotlight-filter-row button:hover{background:#303d50!important}
+body.dark-mode #spotlightBackdrop .spotlight-filter-row button.active{background:#233d60!important;border-color:#35577f!important;color:#9bc4ff!important}
+body.dark-mode #spotlightBackdrop .spotlight-results-heading,
+body.dark-mode #spotlightBackdrop .spotlight-results-heading span:last-child{color:#9aa8ba!important}
+body.dark-mode #spotlightBackdrop .spotlight-results{background:transparent!important}
+body.dark-mode #spotlightBackdrop .spotlight-result-row:hover,
+body.dark-mode #spotlightBackdrop .spotlight-result-row.selected{background:#2b394d!important;border-color:#3b506d!important}
+body.dark-mode #spotlightBackdrop .spotlight-result{color:#e6edf6!important}
+body.dark-mode #spotlightBackdrop .spotlight-device-thumb{background:#2c3b52!important;color:#8bb8ff!important}
+body.dark-mode #spotlightBackdrop .spotlight-result-main strong{color:#e8eef7!important}
+body.dark-mode #spotlightBackdrop .spotlight-result-main small{color:#a0adbf!important}
+body.dark-mode #spotlightBackdrop .spotlight-result-status.is-available{background:#173d30!important;color:#79d7ad!important}
+body.dark-mode #spotlightBackdrop .spotlight-result-status.is-sent{background:#1c3557!important;color:#9bc4ff!important}
+body.dark-mode #spotlightBackdrop .spotlight-result-status.is-delivered{background:#4a3920!important;color:#f0c77e!important}
+body.dark-mode #spotlightBackdrop .spotlight-result-status.is-returned{background:#3c2e50!important;color:#c8a9ef!important}
+body.dark-mode #spotlightBackdrop .spotlight-result-status.is-unknown{background:#39414c!important;color:#c0cad7!important}
+body.dark-mode #spotlightBackdrop .spotlight-footer{background:rgba(28,33,41,.9)!important;border-color:#3c4655!important;color:#8997aa!important}
+body.dark-mode #spotlightBackdrop .spotlight-footer button,
+body.dark-mode #spotlightBackdrop .spotlight-term-icon-button{background:#303a49!important;border-color:#465367!important;color:#c3d6ef!important}
+body.dark-mode #spotlightBackdrop .spotlight-empty{background:#2b3441!important;color:#a6b2c2!important}
+@keyframes spotlightBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes spotlightWindowIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:700px){
+  #spotlightBackdrop:not([hidden]){padding:12px!important;place-items:center!important}
+  #spotlightBackdrop:not([hidden])>.spotlight-modal{
+    width:calc(100vw - 24px)!important;max-height:82dvh!important;border-radius:16px!important;
+  }
+  #spotlightBackdrop .spotlight-search-header{padding:13px 14px!important;min-height:58px!important;gap:9px!important}
+  #spotlightBackdrop .spotlight-search-header input{font-size:.91rem!important}
+  #spotlightBackdrop .spotlight-filter-row{gap:4px!important;padding:8px 10px!important}
+  #spotlightBackdrop .spotlight-filter-row button{padding:6px 8px!important;font-size:.68rem!important}
+  #spotlightBackdrop .spotlight-results{max-height:48dvh!important;padding:2px 7px 9px!important}
+  #spotlightBackdrop .spotlight-result{gap:8px!important;padding:7px!important}
+  #spotlightBackdrop .spotlight-device-thumb{flex-basis:36px!important;width:36px!important;height:40px!important}
+  #spotlightBackdrop .spotlight-device-thumb svg{width:22px!important;height:30px!important}
+  #spotlightBackdrop .spotlight-result-main small{font-size:.62rem!important}
+  #spotlightBackdrop .spotlight-result-status{padding:4px 6px!important;font-size:.59rem!important}
+  #spotlightBackdrop .spotlight-footer{padding:7px 10px!important}
+}
