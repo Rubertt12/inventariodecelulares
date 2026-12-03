@@ -1373,13 +1373,15 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     page.querySelectorAll(".signature-field").forEach(n=>n.remove());
     if(!state.enabled)return;
     state.fields.forEach(field=>{
-      const node=document.createElement("div");node.className="signature-field"+(field.signature?" signed":"");node.dataset.signatureId=field.id;
+      const node=document.createElement("div");node.className="signature-field signature-stamp"+(field.signature?" signed":"");node.dataset.signatureId=field.id;
       node.style.left=(Number(field.x)||10)+"%";node.style.top=(Number(field.y)||78)+"%";
       node.setAttribute("role","button");node.setAttribute("aria-label",field.role+" — arraste para posicionar ou toque para assinar");
+      const sealHeading=document.createElement("div");sealHeading.className="signature-seal-heading";sealHeading.textContent="ASSINATURA ELETRÔNICA";node.appendChild(sealHeading);
       if(field.signature){const img=document.createElement("img");img.className="signature-preview";img.src=field.signature;img.alt="Assinatura manuscrita";node.appendChild(img);}
       else{const placeholder=document.createElement("div");placeholder.className="signature-placeholder";placeholder.textContent="Toque para assinar";node.appendChild(placeholder);}
+      const signer=document.createElement("div");signer.className="signature-signer";signer.textContent=field.signer||"Aguardando assinatura";node.appendChild(signer);
       const label=document.createElement("div");label.className="signature-role";label.textContent=field.role;node.appendChild(label);
-      if(field.signature){const meta=document.createElement("div");meta.className="signature-meta";meta.textContent=(field.signer?field.signer+" · ":"")+(field.signedAt?new Date(field.signedAt).toLocaleString("pt-BR"):"")+(field.evidenceId?" · "+field.evidenceId:"");node.appendChild(meta);}
+      if(field.signature){const meta=document.createElement("div");meta.className="signature-meta";meta.textContent="Assinado em "+(field.signedAt?new Date(field.signedAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"");node.appendChild(meta);}
       const remove=document.createElement("button");remove.type="button";remove.className="signature-remove";remove.textContent="×";remove.title="Remover campo";remove.setAttribute("aria-label","Remover campo");node.appendChild(remove);
       bindDrag(node,field);page.appendChild(node);
     });
