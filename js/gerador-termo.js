@@ -1517,12 +1517,28 @@ document.addEventListener("DOMContentLoaded", autoDownload);
       if(!navigator.geolocation){locationStatus.textContent="Geolocalização não suportada neste navegador.";locationInput.value="";capturedGeolocation=null;return;}
       locationStatus.textContent="Solicitando permissão e obtendo coordenadas...";
       locationRefresh.disabled=true;
-      navigator.geolocation.getCurrentPosition(position=>{
+      navigator.geolocation.getCurrentPosition(async position=>{
         const c=position.coords;
-        capturedGeolocation={latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy,capturedAt:new Date(position.timestamp||Date.now()).toISOString()};
-        locationInput.value="Lat. "+c.latitude.toFixed(6)+", Lon. "+c.longitude.toFixed(6)+" (±"+Math.round(c.accuracy)+" m)";
-        locationStatus.textContent="Localização obtida do navegador. Precisão estimada: "+Math.round(c.accuracy)+" metros.";
-        locationRefresh.disabled=false;
+        capturedGeolocation={latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy,capturedAt:new Date(position.timestamp||Date.now()).toISOString(),city:"",region:"",country:""};
+        locationInput.value="Coordenadas obtidas; identificando cidade...";
+        locationStatus.textContent="Consultando o serviço de mapas para identificar cidade, estado e país...";
+        try{
+          const url="https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+encodeURIComponent(c.latitude)+"&longitude="+encodeURIComponent(c.longitude)+"&localityLanguage=pt";
+          const response=await fetch(url,{headers:{Accept:"application/json"}});
+          if(!response.ok)throw new Error("Serviço de geocodificação indisponível.");
+          const place=await response.json();
+          const city=String(place.city||place.locality||place.localityInfo?.administrative?.find(item=>item.adminLevel===6)?.name||"").trim();
+          const region=String(place.principalSubdivision||"").trim();
+          const country=String(place.countryName||"").trim();
+          if(!city)throw new Error("O serviço não retornou uma cidade para estas coordenadas.");
+          capturedGeolocation.city=city;capturedGeolocation.region=region;capturedGeolocation.country=country;
+          const locality=[city,region,country].filter(Boolean).join(" - ");
+          locationInput.value=locality+" | Lat. "+c.latitude.toFixed(6)+", Lon. "+c.longitude.toFixed(6)+" (±"+Math.round(c.accuracy)+" m)";
+          locationStatus.textContent="Cidade identificada automaticamente. Precisão estimada do GPS: ±"+Math.round(c.accuracy)+" metros.";
+        }catch(lookupError){
+          capturedGeolocation=null;locationInput.value="";
+          locationStatus.textContent="Não foi possível identificar a cidade. Verifique a conexão e tente obter a localização novamente.";
+        }finally{locationRefresh.disabled=false;}
       },error=>{
         capturedGeolocation=null;locationInput.value="";
         const messages={1:"Permissão de localização negada. Autorize o acesso nas configurações do navegador.",2:"Não foi possível determinar sua localização. Verifique o GPS/rede e tente novamente.",3:"Tempo esgotado ao obter a localização. Tente novamente."};
@@ -1550,7 +1566,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
       if(isEmployee&&!documentName()){setStatus("Preencha o nome do colaborador no documento antes de assinar.");document.getElementById("fNome")?.focus();return;}
       if(isEmployee&&signer.toLocaleLowerCase("pt-BR")!==documentName().toLocaleLowerCase("pt-BR")){setStatus("O nome do assinante não corresponde ao nome do colaborador no documento.");return;}
       if(!signer){nameInput.focus();setStatus("Informe o nome de quem está assinando.");return;}
-      if(!capturedGeolocation||!locationInput.value.trim()){setStatus("A localização do navegador é obrigatória. Autorize o acesso e obtenha as coordenadas antes de assinar.");locationStatus.textContent="Localização pendente. Toque em Obter localização e autorize o navegador.";return;}
+      if(!capturedGeolocation||!capturedGeolocation.city||!locationInput.value.trim()){setStatus("Não foi possível identificar a cidade da localização. Obtenha a localização novamente antes de assinar.");locationStatus.textContent="Cidade pendente. Toque em Obter localização e aguarde a identificação da cidade.";return;}
       if(batchMode&&(!consentInput?.checked||!reasonInput.value.trim())){setStatus("O colaborador precisa confirmar o aceite e informar o motivo antes de assinar.");return;}
       if(mode==="draw"&&!ink){setStatus("Faça a assinatura no campo antes de confirmar.");return;}
       if(mode==="type"){
@@ -1562,7 +1578,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
         ctx.fillText(signer,canvas.width/2,canvas.height/2);
       }
       field.signature=canvas.toDataURL("image/png");field.signer=signer;field.signatureMethod=mode;
-      field.latitude=capturedGeolocation.latitude;field.longitude=capturedGeolocation.longitude;field.locationAccuracy=capturedGeolocation.accuracy;field.locationCapturedAt=capturedGeolocation.capturedAt;
+      field.latitude=capturedGeolocation.latitude;field.longitude=capturedGeolocation.longitude;field.locationAccuracy=capturedGeolocation.accuracy;field.locationCapturedAt=capturedGeolocation.capturedAt;field.city=capturedGeolocation.city;field.region=capturedGeolocation.region;field.country=capturedGeolocation.country;
       field.signatureStyle=mode==="type"?fontSelect.value:"";field.location=locationInput.value.trim();field.reason=reasonInput.value.trim();field.signedAt=new Date().toISOString();
       field.documentName=isEmployee?documentName():"";
       field.evidenceId="SIG-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).slice(2,8).toUpperCase();
