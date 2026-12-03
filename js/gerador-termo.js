@@ -646,7 +646,7 @@ async function pdfBlobAtual() {
   const elemento = document.getElementById("termo");
   const signatureNodes = Array.from(elemento.querySelectorAll(".signature-field"));
   const wasSignatureEnabled = elemento.classList.contains("signature-enabled");
-  if (window.__termBatchExport) { signatureNodes.forEach(node => node.classList.add("batch-hidden")); elemento.classList.remove("signature-enabled"); }
+  if (window.__termBatchExport && !window.__termBatchSigningActive) { signatureNodes.forEach(node => node.classList.add("batch-hidden")); elemento.classList.remove("signature-enabled"); }
   elemento.classList.add("pdf-exporting");
   try {
     const canvas = await html2canvas(elemento, { scale:2, backgroundColor:"#ffffff", useCORS:true });
@@ -655,7 +655,7 @@ async function pdfBlobAtual() {
     const pdf = new jsPDF({ orientation:"portrait", unit:"mm", format:"a4" });
     pdf.addImage(img,"JPEG",0,0,210,297);
     const pdfBlob = pdf.output("blob");
-    if (!window.__termBatchExport && elemento.classList.contains("signature-enabled")) {
+    if ((!window.__termBatchExport || window.__termBatchSigningActive) && elemento.classList.contains("signature-enabled")) {
       return await signPdfWithSystemCertificate(pdfBlob, dadosFormulario());
     }
     return pdfBlob;
@@ -1123,62 +1123,88 @@ function visualizarSelecionado() {
 
 async function gerarZipLote() {
   const selecionados = registros.filter(r => r.selecionado);
-
-  if (!selecionados.length) {
-    mostrarStatus("Selecione pelo menos um registro.");
-    return;
+  if (!selecionados.length) { mostrarStatus("Selecione pelo menos um registro."); return; }
+  const assinaturaEmLote = !!document.getElementById("signatureEnabled")?.checked;
+  if (assinaturaEmLote && typeof window.beginBatchEmployeeSignatures !== "function") {
+    mostrarStatus("Não foi possível iniciar o fluxo de assinatura em lote. Atualize a página e tente novamente."); return;
   }
 
   window.__termBatchExport = true;
-  const zip = new JSZip();
-  const dadosOriginais = dadosFormulario();
+  window.__termBatchSigningActive = assinaturaEmLote;
+  const zip = new JSZip(), dadosOriginais = dadosFormulario();
+  const concluidos=[], falhas=[];
+  if(assinaturaEmLote)window.beginBatchEmployeeSignatures();
 
-  for (let i = 0; i < selecionados.length; i++) {
-    const r = selecionados[i];
-    preencherFormulario(r);
-    mostrarStatus(`Gerando ${i + 1} de ${selecionados.length}...`);
+  try {
+    for (let i = 0; i < selecionados.length; i++) {
+      const r = selecionados[i];
+      preencherFormulario(r); atualizarTermo();
+      mostrarStatus(`Conferindo ${i + 1} de ${selecionados.length}: ${r.nome || r.ticket || "registro"}...`);
+      await new Promise(resolve => setTimeout(resolve, 120));
 
-    await new Promise(resolve => setTimeout(resolve, 120));
-    const blob = await pdfBlobAtual();
-    zip.file(nomePdf(r), blob);
+      if (!validarCamposObrigatorios()) {
+        falhas.push({nome:r.nome||"Sem nome",ticket:r.ticket||"",motivo:"Campos obrigatórios incompletos"});
+        continue;
+      }
+      if(assinaturaEmLote){
+        mostrarStatus(`Aguardando confirmação e assinatura de ${r.nome} (${i+1}/${selecionados.length})...`);
+        const confirmado=await window.signBatchEmployee();
+        if(!confirmado){
+          falhas.push({nome:r.nome||"Sem nome",ticket:r.ticket||"",motivo:"Assinatura/aceite cancelado"});
+          window.resetBatchEmployeeSignature(); continue;
+        }
+        if(typeof validateElectronicSignatures==="function"&&!validateElectronicSignatures()){
+          falhas.push({nome:r.nome||"Sem nome",ticket:r.ticket||"",motivo:"Validação da assinatura não aprovada"});
+          window.resetBatchEmployeeSignature(); continue;
+        }
+      }
+      try {
+        const blob=await pdfBlobAtual();
+        zip.file(nomePdf(r),blob);
+        concluidos.push({nome:r.nome||"Sem nome",ticket:r.ticket||""});
+      } catch(error) {
+        falhas.push({nome:r.nome||"Sem nome",ticket:r.ticket||"",motivo:error?.message||"Falha ao gerar/assinar PDF"});
+      } finally {
+        if(assinaturaEmLote)window.resetBatchEmployeeSignature();
+      }
+    }
+  } catch(error) {
+    falhas.push({nome:"Lote",ticket:"",motivo:error?.message||"Falha inesperada"});
+  } finally {
+    preencherFormulario(dadosOriginais); atualizarTermo();
+    window.__termBatchSigningActive=false;window.__termBatchExport=false;
+    if(assinaturaEmLote)window.endBatchEmployeeSignatures();
   }
 
-  preencherFormulario(dadosOriginais);
-  window.__termBatchExport = false;
+  if(!concluidos.length){mostrarStatus("Nenhum PDF foi gerado. Consulte as pendências e tente novamente.");return;}
+  const relatorio=[
+    "RELATÓRIO DE GERAÇÃO EM LOTE",
+    "Gerados com sucesso: "+concluidos.length,
+    "Com pendências: "+falhas.length,
+    "",
+    "CONCLUÍDOS",
+    ...concluidos.map(x=>"- "+x.nome+" | Ticket: "+x.ticket),
+    "",
+    "PENDÊNCIAS",
+    ...(falhas.length?falhas.map(x=>"- "+x.nome+" | Ticket: "+x.ticket+" | "+x.motivo):["Nenhuma"])
+  ].join("\n");
+  zip.file("Relatorio_Lote.txt",relatorio);
+  mostrarStatus("Compactando "+concluidos.length+" PDF(s) e "+falhas.length+" pendência(s)...");
+  const arquivoZip=await zip.generateAsync({type:"blob"});
+  baixarBlob(arquivoZip,"Termos_Celulares.zip");
 
-  mostrarStatus("Compactando os PDFs...");
-
-  const arquivoZip = await zip.generateAsync({ type: "blob" });
-  baixarBlob(arquivoZip, "Termos_Celulares.zip");
-
-  // Registra os dados completos no histórico somente depois que o ZIP foi montado.
-  // A geração do documento não altera o status do aparelho no estoque.
-  const generatedAt = new Date().toISOString();
-  const generatedTerms = selecionados.map(r => ({
-    modeloTermo: r.modeloTermo || "A56",
-    ticket: r.ticket || "",
-    nome: r.nome || "",
-    matricula: r.matricula || "",
-    local: r.localidade || "",
-    marcaModelo: r.modelo || "",
-    imei1: r.imei1 || "",
-    imei2: r.imei2 || "",
-    sn: r.serie || "",
-    chip: r.chip || "",
-    cc: r.cc || "",
-    nomeTecnico: r.nomeTecnico || "",
-    pdfGeradoEm: generatedAt,
-    origemGeracao: "lote"
+  const generatedAt=new Date().toISOString();
+  const generatedTerms=selecionados.filter(r=>concluidos.some(x=>x.ticket===String(r.ticket||""))).map(r=>({
+    modeloTermo:r.modeloTermo||"A56",ticket:r.ticket||"",nome:r.nome||"",matricula:r.matricula||"",
+    local:r.localidade||"",marcaModelo:r.modelo||"",imei1:r.imei1||"",imei2:r.imei2||"",
+    sn:r.serie||"",chip:r.chip||"",cc:r.cc||"",nomeTecnico:r.nomeTecnico||"",
+    pdfGeradoEm:generatedAt,origemGeracao:"lote"
   }));
-  const processedIds = generatedTerms.map(r => getGeneratedTermId(r.ticket, r.sn));
-  publishGeneratedTermIds(processedIds, generatedTerms);
-
-  if (currentBatchHash) {
-    saveProcessedHash(currentBatchHash);
-  }
-  mostrarStatus("ZIP com os PDFs individuais gerado.");
+  const processedIds=generatedTerms.map(r=>getGeneratedTermId(r.ticket,r.sn));
+  if(generatedTerms.length)publishGeneratedTermIds(processedIds,generatedTerms);
+  if(currentBatchHash&&falhas.length===0)saveProcessedHash(currentBatchHash);
+  mostrarStatus(`Lote concluído: ${concluidos.length} PDF(s) gerado(s), ${falhas.length} pendência(s). O ZIP inclui relatório.`);
 }
-
 function mostrarStatus(texto) {
   document.getElementById("status").textContent = texto;
 }
@@ -1424,6 +1450,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
   if(!page||!enabledInput||!controls||!addButton)return;
   const STORAGE_KEY="termElectronicSignatures.v1";
   let state={enabled:false,fields:[],fingerprint:""};
+  let batchSignatureResolver=null,batchFieldsSnapshot=null;
   try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");if(saved&&typeof saved==="object")state={...state,...saved,fields:Array.isArray(saved.fields)?saved.fields:[]};}catch(e){console.warn("Falha ao carregar assinaturas",e);}
   const fingerprint=()=>["fTicket","fNome","fMatricula","fSerie"].map(id=>document.getElementById(id)?.value.trim()||"").join("|").toLocaleLowerCase("pt-BR");
   let currentFingerprint=fingerprint();
@@ -1454,13 +1481,16 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     node.querySelector(".signature-remove").addEventListener("click",event=>{event.stopPropagation();state.fields=state.fields.filter(f=>f.id!==field.id);persist();render();setStatus("Campo removido.");});
   }
   function openPad(field){
+    const batchMode=!!window.__termBatchAwaitSignature;
+    const batchPromise=batchMode?new Promise(resolve=>{batchSignatureResolver=resolve;}):null;
     let modal=document.getElementById("electronicSignatureModal");
     if(!modal){
       modal=document.createElement("div");modal.id="electronicSignatureModal";modal.className="signature-modal";modal.hidden=true;
-      modal.innerHTML='<div class="signature-dialog" role="dialog" aria-modal="true" aria-labelledby="signatureDialogTitle"><h3 id="signatureDialogTitle">Assinar documento</h3><p id="signatureDialogRole"></p><label for="signatureSignerName">Nome completo de quem está assinando</label><input id="signatureSignerName" maxlength="120" autocomplete="name" placeholder="Digite seu nome completo"><label for="signatureLocation">Localização</label><input id="signatureLocation" maxlength="120" placeholder="Cidade / unidade / local"><label for="signatureReason">Motivo da assinatura</label><textarea id="signatureReason" maxlength="500" rows="2" placeholder="Descreva o motivo ou a confirmação do aceite"></textarea><div class="signature-mode-tabs" role="tablist" aria-label="Modo de assinatura"><button type="button" class="signature-mode-tab active" data-mode="draw">✍️ Desenhar</button><button type="button" class="signature-mode-tab" data-mode="type">⌨️ Digitar</button></div><section id="signatureDrawPanel"><div class="signature-pad-wrap"><canvas id="signatureCanvas" width="1000" height="380"></canvas></div><small>Assine com o dedo ou mouse.</small></section><section id="signatureTypePanel" hidden><label for="signatureFontStyle">Estilo da escrita</label><select id="signatureFontStyle" class="signature-font-select"><option value="Caveat">Natural</option><option value="Dancing Script">Manuscrita</option><option value="Great Vibes">Elegante</option><option value="Pacifico">Marcante</option><option value="Allura">Clássica</option></select><div id="signatureTypedPreview" class="signature-typed-preview">Sua assinatura aparecerá aqui</div><small>O estilo depende das fontes disponíveis no dispositivo.</small></section><div class="signature-dialog-actions"><button type="button" class="secondary" id="signatureClear">Limpar</button><div><button type="button" class="secondary" id="signatureCancel">Cancelar</button><button type="button" class="primary" id="signatureSave">Confirmar assinatura</button></div></div></div>';
+      modal.innerHTML='<div class="signature-dialog" role="dialog" aria-modal="true" aria-labelledby="signatureDialogTitle"><h3 id="signatureDialogTitle">Assinar documento</h3><p id="signatureDialogRole"></p><label for="signatureSignerName">Nome completo de quem está assinando</label><input id="signatureSignerName" maxlength="120" autocomplete="name" placeholder="Digite seu nome completo"><label for="signatureLocation">Localização</label><input id="signatureLocation" maxlength="120" placeholder="Cidade / unidade / local"><label for="signatureReason">Motivo da assinatura</label><textarea id="signatureReason" maxlength="500" rows="2" placeholder="Descreva o motivo ou a confirmação do aceite"></textarea><div class="signature-mode-tabs" role="tablist" aria-label="Modo de assinatura"><button type="button" class="signature-mode-tab active" data-mode="draw">✍️ Desenhar</button><button type="button" class="signature-mode-tab" data-mode="type">⌨️ Digitar</button></div><section id="signatureDrawPanel"><div class="signature-pad-wrap"><canvas id="signatureCanvas" width="1000" height="380"></canvas></div><small>Assine com o dedo ou mouse.</small></section><section id="signatureTypePanel" hidden><label for="signatureFontStyle">Estilo da escrita</label><select id="signatureFontStyle" class="signature-font-select"><option value="Caveat">Natural</option><option value="Dancing Script">Manuscrita</option><option value="Great Vibes">Elegante</option><option value="Pacifico">Marcante</option><option value="Allura">Clássica</option></select><div id="signatureTypedPreview" class="signature-typed-preview">Sua assinatura aparecerá aqui</div><small>O estilo depende das fontes disponíveis no dispositivo.</small></section><label id="signatureBatchConsentWrap" hidden style="display:block;margin:12px 0"><input type="checkbox" id="signatureBatchConsent"> O colaborador confirma o recebimento e concorda com este termo.</label><div class="signature-dialog-actions"><button type="button" class="secondary" id="signatureClear">Limpar</button><div><button type="button" class="secondary" id="signatureCancel">Cancelar</button><button type="button" class="primary" id="signatureSave">Confirmar assinatura</button></div></div></div>';
       document.body.appendChild(modal);
-      modal.addEventListener("click",e=>{if(e.target===modal)modal.hidden=true;});
-      document.getElementById("signatureCancel").addEventListener("click",()=>modal.hidden=true);
+      const cancelBatch=()=>{modal.hidden=true;if(batchSignatureResolver){const resolve=batchSignatureResolver;batchSignatureResolver=null;resolve(false);}};
+      modal.addEventListener("click",e=>{if(e.target===modal)cancelBatch();});
+      document.getElementById("signatureCancel").addEventListener("click",cancelBatch);
     }
     const canvas=document.getElementById("signatureCanvas"),ctx=canvas.getContext("2d"),nameInput=document.getElementById("signatureSignerName");
     const locationInput=document.getElementById("signatureLocation"),reasonInput=document.getElementById("signatureReason");
@@ -1468,6 +1498,9 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     const fontSelect=document.getElementById("signatureFontStyle"),typedPreview=document.getElementById("signatureTypedPreview");
     const clearButton=document.getElementById("signatureClear"),saveButton=document.getElementById("signatureSave");
     const modeButtons=Array.from(modal.querySelectorAll(".signature-mode-tab"));
+    const consentWrap=document.getElementById("signatureBatchConsentWrap"),consentInput=document.getElementById("signatureBatchConsent");
+    if(consentWrap){consentWrap.hidden=!batchMode;consentWrap.style.display=batchMode?"block":"none";}
+    if(consentInput)consentInput.checked=false;
     const isEmployee=String(field.role||"").toLocaleLowerCase("pt-BR").includes("colaborador");
     const documentName=()=>String(document.getElementById("fNome")?.value||"").trim();
     let mode=isEmployee?"type":(field.signatureMethod||"draw"),drawing=false,ink=false;
@@ -1477,7 +1510,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     nameInput.placeholder=isEmployee?"Nome preenchido automaticamente pelo documento":"Digite o nome completo";
     if(isEmployee){const drawTab=modeButtons.find(b=>b.dataset.mode==="draw");if(drawTab)drawTab.hidden=true;}
     locationInput.value=field.location||document.getElementById("fCidade")?.value.trim()||document.getElementById("fLocalidade")?.value.trim()||"";
-    reasonInput.value=field.reason||"";
+    reasonInput.value=field.reason||(batchMode?"Confirmo o recebimento do equipamento descrito neste termo.":"");
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.lineWidth=4;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#17212b";
     fontSelect.value=field.signatureStyle||"Caveat";
     const renderTypedPreview=()=>{typedPreview.textContent=nameInput.value.trim()||"Preencha o nome no documento";typedPreview.style.fontFamily='"'+fontSelect.value+'", cursive';};
@@ -1495,6 +1528,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
       if(isEmployee&&!documentName()){setStatus("Preencha o nome do colaborador no documento antes de assinar.");document.getElementById("fNome")?.focus();return;}
       if(isEmployee&&signer.toLocaleLowerCase("pt-BR")!==documentName().toLocaleLowerCase("pt-BR")){setStatus("O nome do assinante não corresponde ao nome do colaborador no documento.");return;}
       if(!signer){nameInput.focus();setStatus("Informe o nome de quem está assinando.");return;}
+      if(batchMode&&(!consentInput?.checked||!locationInput.value.trim()||!reasonInput.value.trim())){setStatus("Para continuar, o colaborador precisa confirmar o aceite e preencher localização e motivo.");return;}
       if(mode==="draw"&&!ink){setStatus("Faça a assinatura no campo antes de confirmar.");return;}
       if(mode==="type"){
         ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -1509,9 +1543,34 @@ document.addEventListener("DOMContentLoaded", autoDownload);
       field.documentName=isEmployee?documentName():"";
       field.evidenceId="SIG-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).slice(2,8).toUpperCase();
       persist();render();modal.hidden=true;setStatus(mode==="type"?"Assinatura digitada registrada neste dispositivo.":"Assinatura manuscrita registrada neste dispositivo.");
+      if(batchSignatureResolver){const resolve=batchSignatureResolver;batchSignatureResolver=null;resolve(true);}
     };
     modal.hidden=false;nameInput.focus();
+    if(batchPromise)return batchPromise;
   }
+  window.beginBatchEmployeeSignatures=function(){
+    if(!state.enabled)return false;
+    batchFieldsSnapshot=state.fields.map(f=>({...f}));
+    state.fields=state.fields.map(f=>({...f,signature:"",signer:"",location:"",reason:"",signedAt:"",evidenceId:"",documentName:""}));
+    let employeeField=state.fields.find(f=>String(f.role||"").toLocaleLowerCase("pt-BR").includes("colaborador"));
+    if(!employeeField){employeeField={id:"sig-batch-employee",role:"Colaborador",x:12,y:76,signature:"",signer:"",signedAt:"",evidenceId:""};state.fields.unshift(employeeField);}
+    render();persist();return true;
+  };
+  window.signBatchEmployee=function(){
+    if(!state.enabled)return Promise.resolve(false);
+    let field=state.fields.find(f=>String(f.role||"").toLocaleLowerCase("pt-BR").includes("colaborador"));
+    if(!field){field={id:"sig-batch-employee",role:"Colaborador",x:12,y:76};state.fields.unshift(field);}
+    Object.assign(field,{signature:"",signer:"",location:"",reason:"",signedAt:"",evidenceId:"",documentName:""});
+    render();window.__termBatchAwaitSignature=true;
+    try{return openPad(field);}finally{window.__termBatchAwaitSignature=false;}
+  };
+  window.resetBatchEmployeeSignature=function(){
+    state.fields=state.fields.map(f=>({...f,signature:"",signer:"",location:"",reason:"",signedAt:"",evidenceId:"",documentName:""}));
+    render();persist();
+  };
+  window.endBatchEmployeeSignatures=function(){
+    if(batchFieldsSnapshot){state.fields=batchFieldsSnapshot;batchFieldsSnapshot=null;persist();render();}
+  };
   window.getElectronicSignatureMetadata=function(){
     const currentDocumentName=String(document.getElementById("fNome")?.value||"").trim();
     const employeeMismatch=state.fields.some(f=>f.signature&&String(f.role||"").toLocaleLowerCase("pt-BR").includes("colaborador")&&(
