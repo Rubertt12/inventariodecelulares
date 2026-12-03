@@ -1364,20 +1364,50 @@ document.addEventListener("DOMContentLoaded", autoDownload);
   }
   function openPad(field){
     let modal=document.getElementById("electronicSignatureModal");
-    if(!modal){modal=document.createElement("div");modal.id="electronicSignatureModal";modal.className="signature-modal";modal.hidden=true;
-      modal.innerHTML='<div class="signature-dialog" role="dialog" aria-modal="true" aria-labelledby="signatureDialogTitle"><h3 id="signatureDialogTitle">Assinar documento</h3><p id="signatureDialogRole"></p><label for="signatureSignerName">Nome completo de quem está assinando</label><input id="signatureSignerName" maxlength="120" autocomplete="name" placeholder="Digite seu nome completo"><div class="signature-pad-wrap"><canvas id="signatureCanvas" width="1000" height="380"></canvas></div><div class="signature-dialog-actions"><button type="button" class="secondary" id="signatureClear">Limpar assinatura</button><div><button type="button" class="secondary" id="signatureCancel">Cancelar</button><button type="button" class="primary" id="signatureSave">Confirmar assinatura</button></div></div></div>';
-      document.body.appendChild(modal);modal.addEventListener("click",e=>{if(e.target===modal)modal.hidden=true;});document.getElementById("signatureCancel").addEventListener("click",()=>modal.hidden=true);
+    if(!modal){
+      modal=document.createElement("div");modal.id="electronicSignatureModal";modal.className="signature-modal";modal.hidden=true;
+      modal.innerHTML='<div class="signature-dialog" role="dialog" aria-modal="true" aria-labelledby="signatureDialogTitle"><h3 id="signatureDialogTitle">Assinar documento</h3><p id="signatureDialogRole"></p><label for="signatureSignerName">Nome completo de quem está assinando</label><input id="signatureSignerName" maxlength="120" autocomplete="name" placeholder="Digite seu nome completo"><div class="signature-mode-tabs" role="tablist" aria-label="Modo de assinatura"><button type="button" class="signature-mode-tab active" data-mode="draw">✍️ Desenhar</button><button type="button" class="signature-mode-tab" data-mode="type">⌨️ Digitar</button></div><section id="signatureDrawPanel"><div class="signature-pad-wrap"><canvas id="signatureCanvas" width="1000" height="380"></canvas></div><small>Assine com o dedo ou mouse.</small></section><section id="signatureTypePanel" hidden><label for="signatureFontStyle">Estilo da escrita</label><select id="signatureFontStyle" class="signature-font-select"><option value="Segoe Script">Elegante</option><option value="Brush Script MT">Manuscrita clássica</option><option value="Lucida Handwriting">Caligráfica</option><option value="Comic Sans MS">Casual</option><option value="cursive">Cursiva simples</option></select><div id="signatureTypedPreview" class="signature-typed-preview">Sua assinatura aparecerá aqui</div><small>O estilo depende das fontes disponíveis no dispositivo.</small></section><div class="signature-dialog-actions"><button type="button" class="secondary" id="signatureClear">Limpar</button><div><button type="button" class="secondary" id="signatureCancel">Cancelar</button><button type="button" class="primary" id="signatureSave">Confirmar assinatura</button></div></div></div>';
+      document.body.appendChild(modal);
+      modal.addEventListener("click",e=>{if(e.target===modal)modal.hidden=true;});
+      document.getElementById("signatureCancel").addEventListener("click",()=>modal.hidden=true);
     }
     const canvas=document.getElementById("signatureCanvas"),ctx=canvas.getContext("2d"),nameInput=document.getElementById("signatureSignerName");
-    document.getElementById("signatureDialogRole").textContent="Campo: "+field.role;nameInput.value=field.signer||"";
+    const drawPanel=document.getElementById("signatureDrawPanel"),typePanel=document.getElementById("signatureTypePanel");
+    const fontSelect=document.getElementById("signatureFontStyle"),typedPreview=document.getElementById("signatureTypedPreview");
+    const clearButton=document.getElementById("signatureClear"),saveButton=document.getElementById("signatureSave");
+    const modeButtons=Array.from(modal.querySelectorAll(".signature-mode-tab"));
+    let mode=field.signatureMethod||"draw",drawing=false,ink=false;
+    document.getElementById("signatureDialogRole").textContent="Campo: "+field.role;
+    nameInput.value=field.signer||"";
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.lineWidth=4;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#17212b";
-    let drawing=false,ink=false;const point=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*canvas.width,y:(e.clientY-r.top)/r.height*canvas.height};};
-    canvas.onpointerdown=e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);const p=point(e);ctx.beginPath();ctx.moveTo(p.x,p.y);drawing=true;ink=true;};
-    canvas.onpointermove=e=>{if(!drawing)return;const p=point(e);ctx.lineTo(p.x,p.y);ctx.stroke();};canvas.onpointerup=canvas.onpointercancel=()=>drawing=false;
-    document.getElementById("signatureClear").onclick=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ink=false;};
-    document.getElementById("signatureSave").onclick=()=>{const signer=nameInput.value.trim();if(!signer){nameInput.focus();setStatus("Informe o nome de quem está assinando.");return;}if(!ink){setStatus("Faça a assinatura no campo antes de confirmar.");return;}
-      field.signature=canvas.toDataURL("image/png");field.signer=signer;field.signedAt=new Date().toISOString();field.evidenceId="SIG-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).slice(2,8).toUpperCase();
-      persist();render();modal.hidden=true;setStatus("Assinatura registrada neste dispositivo.");};
+    fontSelect.value=field.signatureStyle||"Segoe Script";
+    const renderTypedPreview=()=>{typedPreview.textContent=nameInput.value.trim()||"Sua assinatura aparecerá aqui";typedPreview.style.fontFamily='"'+fontSelect.value+'", cursive';};
+    const setMode=next=>{mode=next;drawPanel.hidden=mode!=="draw";typePanel.hidden=mode!=="type";modeButtons.forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));};
+    modeButtons.forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+    renderTypedPreview();setMode(mode);
+    const point=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*canvas.width,y:(e.clientY-r.top)/r.height*canvas.height};};
+    canvas.onpointerdown=e=>{if(mode!=="draw")return;e.preventDefault();canvas.setPointerCapture(e.pointerId);const p=point(e);ctx.beginPath();ctx.moveTo(p.x,p.y);drawing=true;ink=true;};
+    canvas.onpointermove=e=>{if(!drawing||mode!=="draw")return;const p=point(e);ctx.lineTo(p.x,p.y);ctx.stroke();};
+    canvas.onpointerup=canvas.onpointercancel=()=>drawing=false;
+    nameInput.oninput=renderTypedPreview;fontSelect.onchange=renderTypedPreview;
+    clearButton.onclick=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ink=false;nameInput.value="";renderTypedPreview();};
+    saveButton.onclick=async()=>{
+      const signer=nameInput.value.trim();
+      if(!signer){nameInput.focus();setStatus("Informe o nome de quem está assinando.");return;}
+      if(mode==="draw"&&!ink){setStatus("Faça a assinatura no campo antes de confirmar.");return;}
+      if(mode==="type"){
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        await document.fonts.ready;
+        let size=112;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#17212b";
+        const family='"'+fontSelect.value+'", cursive';
+        do{ctx.font='italic '+size+'px '+family;if(ctx.measureText(signer).width<=canvas.width-80)break;size-=4;}while(size>40);
+        ctx.fillText(signer,canvas.width/2,canvas.height/2);
+      }
+      field.signature=canvas.toDataURL("image/png");field.signer=signer;field.signatureMethod=mode;
+      field.signatureStyle=mode==="type"?fontSelect.value:"";field.signedAt=new Date().toISOString();
+      field.evidenceId="SIG-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).slice(2,8).toUpperCase();
+      persist();render();modal.hidden=true;setStatus(mode==="type"?"Assinatura digitada registrada neste dispositivo.":"Assinatura manuscrita registrada neste dispositivo.");
+    };
     modal.hidden=false;nameInput.focus();
   }
   window.validateElectronicSignatures=function(){if(!state.enabled)return true;if(!state.fields.length){setStatus("Adicione pelo menos um campo de assinatura ou desative a assinatura eletrônica.");return false;}const pending=state.fields.filter(f=>!f.signature||!f.signer);if(pending.length){setStatus("Falta assinar "+pending.length+" campo(s). Toque em cada campo antes de gerar o PDF.");return false;}return true;};
