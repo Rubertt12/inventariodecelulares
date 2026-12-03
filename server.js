@@ -150,6 +150,7 @@ app.post('/api/sign-pdf', express.json({ limit: '5mb' }), async (req, res) => {
             name: signerSummary,
             location: locationSummary,
             widgetRect,
+            appName: 'Inventário de Celulares',
             subFilter: SUBFILTER_ETSI_CADES_DETACHED
         });
         // Substitui as propriedades geradas pelo placeholder por strings PDF
