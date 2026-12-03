@@ -4636,3 +4636,222 @@ body:not(.dark-mode) .pwa-appbar .pwa-appbar-search kbd {
 @media(max-width:900px){
   .spotlight-modal{border-radius:18px!important}
 }
+
+/* Redesign White Fluent 2.0 — Spotlight */
+.spotlight-backdrop{
+  background:rgba(15,32,56,.34)!important;
+  backdrop-filter:blur(12px) saturate(125%)!important;
+  padding:8vh 16px 24px!important;
+}
+.spotlight-modal{
+  width:min(780px,100%)!important;
+  max-height:84vh!important;
+  background:#fff!important;
+  color:#18263d!important;
+  border:1px solid #e4eaf2!important;
+  border-radius:24px!important;
+  box-shadow:0 36px 100px rgba(15,35,65,.26),0 8px 24px rgba(15,35,65,.09)!important;
+  backdrop-filter:none!important;
+}
+.spotlight-intro{
+  padding:24px 26px 15px;
+  background:linear-gradient(135deg,#f8fbff 0%,#eef5ff 100%);
+  border-bottom:1px solid #e5edf7;
+}
+.spotlight-intro-mark{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  color:#2874d8;
+  font-size:.65rem;
+  font-weight:850;
+  letter-spacing:.12em;
+}
+.spotlight-intro-mark:before{
+  content:"";
+  width:7px;height:7px;border-radius:50%;
+  background:#2780f5;
+  box-shadow:0 0 0 4px #2780f51c;
+}
+.spotlight-intro h2{
+  margin:10px 0 4px;
+  color:#17243b;
+  font-size:1.35rem;
+  line-height:1.25;
+  letter-spacing:-.035em;
+}
+.spotlight-intro p{
+  margin:0;
+  color:#687991;
+  font-size:.8rem;
+}
+.spotlight-modal .spotlight-search-header{
+  margin:16px 20px 8px;
+  padding:0 14px;
+  min-height:54px;
+  border:1px solid #dce5f1!important;
+  border-radius:13px;
+  background:#f7f9fc;
+  box-shadow:inset 0 1px 2px rgba(20,45,80,.025);
+}
+.spotlight-modal .spotlight-search-header:focus-within{
+  background:#fff;
+  border-color:#75aaf5!important;
+  box-shadow:0 0 0 4px rgba(37,117,230,.11);
+}
+.spotlight-modal .spotlight-search-header svg{
+  width:21px;height:21px;flex:none;
+  stroke:#397bd0!important;
+}
+.spotlight-modal .spotlight-search-header input{
+  min-height:52px;
+  padding:0 4px!important;
+  color:#1a2a42!important;
+  font-size:.94rem!important;
+  font-weight:550;
+}
+.spotlight-modal .spotlight-search-header input::placeholder{color:#8a98aa!important}
+.spotlight-modal .spotlight-search-header kbd{
+  color:#61718a!important;
+  background:#fff!important;
+  border:1px solid #dce4ee!important;
+  border-radius:6px;
+}
+.spotlight-modal .spotlight-search-header button{
+  width:28px;height:28px;
+  display:grid;place-items:center;
+  border-radius:8px;
+  color:#718198!important;
+  font-size:21px;
+}
+.spotlight-modal .spotlight-search-header button:hover{background:#e9eff7;color:#233a59!important}
+.spotlight-modal .spotlight-filter-row{
+  padding:10px 22px 13px!important;
+  gap:7px;
+  border-bottom:1px solid #edf1f6!important;
+}
+.spotlight-modal .spotlight-filter-row button{
+  padding:7px 14px!important;
+  color:#5d6d84!important;
+  background:#f3f6fa!important;
+  border:1px solid #e8edf4!important;
+  border-radius:9px!important;
+  font-size:.72rem;
+  font-weight:700;
+}
+.spotlight-modal .spotlight-filter-row button:hover{background:#eaf2ff!important;color:#246bc4!important}
+.spotlight-modal .spotlight-filter-row button.active{
+  color:#fff!important;
+  background:#2478e8!important;
+  border-color:#2478e8!important;
+  box-shadow:0 3px 8px rgba(36,120,232,.2);
+}
+.spotlight-modal .spotlight-results-heading{
+  padding:16px 25px 9px!important;
+  color:#74839a!important;
+  font-size:.68rem!important;
+  letter-spacing:.045em;
+  text-transform:uppercase;
+}
+.spotlight-modal .spotlight-results-heading span:last-child{
+  color:#50627c!important;
+  font-variant-numeric:tabular-nums;
+}
+.spotlight-modal .spotlight-results{
+  padding:3px 16px 16px!important;
+  min-height:150px;
+  max-height:46vh;
+}
+.spotlight-modal .spotlight-result-row{
+  margin:3px 0;
+  padding:4px;
+  border:1px solid transparent;
+  border-radius:14px;
+  transition:background .16s,border-color .16s,transform .16s;
+}
+.spotlight-modal .spotlight-result-row:hover,
+.spotlight-modal .spotlight-result-row.selected{
+  background:#f1f6ff!important;
+  border-color:#dce9fb;
+}
+.spotlight-modal .spotlight-result{
+  gap:13px;
+  padding:10px 9px!important;
+  border-radius:10px;
+  background:transparent!important;
+}
+.spotlight-modal .spotlight-result-icon{
+  width:40px!important;height:40px!important;
+  border-radius:12px!important;
+  background:#eaf2ff!important;
+  color:#2876d9!important;
+  font-size:1.05rem;
+}
+.spotlight-modal .spotlight-result-main strong{
+  color:#1b2a40!important;
+  font-size:.82rem!important;
+  font-weight:760;
+}
+.spotlight-modal .spotlight-result-main small{
+  margin-top:5px!important;
+  color:#718097!important;
+  font-size:.68rem!important;
+}
+.spotlight-modal .spotlight-result-status{
+  padding:5px 9px;
+  border-radius:999px;
+  background:#f0f3f7;
+  color:#65748a!important;
+  font-size:.64rem!important;
+  white-space:nowrap;
+}
+.spotlight-modal .spotlight-result-status.is-available{
+  color:#087a54!important;background:#e7f7ef;
+}
+.spotlight-modal .spotlight-result-status.is-delivered{
+  color:#a66a12!important;background:#fff4df;
+}
+.spotlight-modal .spotlight-term-icon-button{
+  width:34px;height:34px;flex-basis:34px;
+  border-radius:10px!important;
+  background:#fff!important;
+  border-color:#e1e8f1!important;
+}
+.spotlight-modal .spotlight-footer{
+  min-height:54px;
+  padding:10px 20px!important;
+  background:#fbfcfe;
+  border-top:1px solid #e9eef5!important;
+  color:#7a899d!important;
+}
+.spotlight-modal .spotlight-footer button{
+  padding:8px 13px!important;
+  border:1px solid #dbe5f2!important;
+  border-radius:9px!important;
+  background:#fff!important;
+  color:#31577f!important;
+  font-size:.72rem;
+}
+.spotlight-modal .spotlight-footer button:hover{
+  background:#edf5ff!important;
+  border-color:#b9d3f6!important;
+}
+.spotlight-modal .spotlight-empty{
+  margin:8px;
+  padding:35px 12px!important;
+  border:1px dashed #d7e1ee;
+  border-radius:14px;
+  background:#fafcff;
+  color:#718097!important;
+}
+@media(max-width:700px){
+  .spotlight-backdrop{padding:5vh 9px 12px!important}
+  .spotlight-modal{max-height:88dvh!important;border-radius:19px!important}
+  .spotlight-intro{padding:19px 17px 13px}
+  .spotlight-intro h2{font-size:1.15rem}
+  .spotlight-modal .spotlight-search-header{margin:13px 12px 7px;padding:0 10px}
+  .spotlight-modal .spotlight-filter-row{padding:9px 14px 11px!important}
+  .spotlight-modal .spotlight-results-heading{padding:13px 17px 7px!important}
+  .spotlight-modal .spotlight-results{max-height:48dvh;padding:3px 9px 12px!important}
+  .spotlight-modal .spotlight-footer{padding:9px 13px!important}
+}
