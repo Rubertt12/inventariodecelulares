@@ -1465,19 +1465,27 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     state.fields.forEach(field=>{
       const node=document.createElement("div");node.className="signature-field signature-stamp"+(field.signature?" signed":"");node.dataset.signatureId=field.id;
       node.style.left=(Number(field.x)||10)+"%";node.style.top=(Number(field.y)||78)+"%";
-      node.setAttribute("role","button");node.setAttribute("aria-label",field.role+" — arraste para posicionar ou toque para assinar");
+      node.style.width=(Number(field.widthMm)|| (field.signature?42:48))+"mm";
+      node.setAttribute("role","group");node.setAttribute("aria-label",field.role+" — arraste para posicionar, redimensionar ou toque para assinar");
       if(field.signature){const img=document.createElement("img");img.className="signature-preview";img.src=field.signature;img.alt="Assinatura manuscrita";node.appendChild(img);}
       else{const placeholder=document.createElement("div");placeholder.className="signature-placeholder";placeholder.textContent="Toque para assinar";node.appendChild(placeholder);}
       if(field.signature){const meta=document.createElement("div");meta.className="signature-meta";meta.textContent=field.signedAt?new Date(field.signedAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";node.appendChild(meta);}
+      const resize=document.createElement("span");resize.className="signature-resize-handle";resize.title="Arraste para alterar o tamanho";resize.setAttribute("role","presentation");node.appendChild(resize);
       const remove=document.createElement("button");remove.type="button";remove.className="signature-remove";remove.textContent="×";remove.title="Remover campo";remove.setAttribute("aria-label","Remover campo");node.appendChild(remove);
       bindDrag(node,field);page.appendChild(node);
     });
   }
   function bindDrag(node,field){
     let sx=0,sy=0,ox=0,oy=0,moved=false;
-    node.addEventListener("pointerdown",event=>{if(event.target.closest(".signature-remove"))return;event.preventDefault();node.setPointerCapture(event.pointerId);const r=page.getBoundingClientRect(),n=node.getBoundingClientRect();sx=event.clientX;sy=event.clientY;ox=n.left-r.left;oy=n.top-r.top;moved=false;});
+    node.addEventListener("pointerdown",event=>{if(event.target.closest(".signature-remove,.signature-resize-handle"))return;event.preventDefault();node.setPointerCapture(event.pointerId);const r=page.getBoundingClientRect(),n=node.getBoundingClientRect();sx=event.clientX;sy=event.clientY;ox=n.left-r.left;oy=n.top-r.top;moved=false;});
     node.addEventListener("pointermove",event=>{if(!node.hasPointerCapture(event.pointerId))return;const dx=event.clientX-sx,dy=event.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;if(!moved)return;const r=page.getBoundingClientRect(),mx=Math.max(0,r.width-node.offsetWidth),my=Math.max(0,r.height-node.offsetHeight);node.style.left=(Math.min(mx,Math.max(0,ox+dx))/r.width*100)+"%";node.style.top=(Math.min(my,Math.max(0,oy+dy))/r.height*100)+"%";});
     node.addEventListener("pointerup",event=>{if(!node.hasPointerCapture(event.pointerId))return;node.releasePointerCapture(event.pointerId);if(moved){field.x=parseFloat(node.style.left);field.y=parseFloat(node.style.top);persist();setStatus("Posição do campo salva.");}else openPad(field);});
+    const resize=node.querySelector(".signature-resize-handle");
+    resize.addEventListener("pointerdown",event=>{event.preventDefault();event.stopPropagation();resize.setPointerCapture(event.pointerId);const pageRect=page.getBoundingClientRect();const startWidth=node.getBoundingClientRect().width;const startX=event.clientX;const pxPerMm=pageRect.width/210;let changed=false;
+      const move=moveEvent=>{if(!resize.hasPointerCapture(moveEvent.pointerId))return;const width=Math.max(25,Math.min(85,(startWidth+(moveEvent.clientX-startX))/pxPerMm));node.style.width=width+"mm";field.widthMm=Math.round(width*10)/10;changed=true;};
+      const end=endEvent=>{if(!resize.hasPointerCapture(endEvent.pointerId))return;resize.releasePointerCapture(endEvent.pointerId);resize.removeEventListener("pointermove",move);resize.removeEventListener("pointerup",end);resize.removeEventListener("pointercancel",end);if(changed){persist();setStatus("Tamanho da assinatura salvo.");}};
+      resize.addEventListener("pointermove",move);resize.addEventListener("pointerup",end);resize.addEventListener("pointercancel",end);
+    });
     node.querySelector(".signature-remove").addEventListener("click",event=>{event.stopPropagation();state.fields=state.fields.filter(f=>f.id!==field.id);persist();render();setStatus("Campo removido.");});
   }
   function openPad(field){
