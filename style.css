@@ -4468,3 +4468,17 @@ body:not(.dark-mode) .quick-action-btn:hover {
   color: #ffffff;
   border-color: #1769aa;
 }
+
+
+/* Barras de rolagem invisíveis, mantendo a rolagem funcional. */
+html,
+body,
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+*::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
