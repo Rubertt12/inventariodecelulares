@@ -591,7 +591,8 @@ html.dark-mode .signature-config p,html.dark-mode .signature-controls small{colo
 .page.pdf-exporting .signature-field{border:0;box-shadow:none;background:transparent}
 .page.pdf-exporting .signature-remove{display:none!important}
 
-.page.signature-enabled>.signature{display:none!important}
+/* Mantém a linha original de assinatura visível também durante o posicionamento eletrônico. */
+.page.signature-enabled>.signature{display:block!important}
 .page.pdf-exporting.signature-enabled>.signature{display:block!important}
 
 
