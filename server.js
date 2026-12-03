@@ -107,6 +107,19 @@ app.post('/api/sign-pdf', express.json({ limit: '5mb' }), async (req, res) => {
         }).filter(Boolean))].join(' | ').slice(0, 1000)
             || 'Localização não informada';
 
+        // Cria o campo /Widget sobre a assinatura visual já renderizada no termo.
+        // O retângulo usa pontos PDF (origem inferior esquerda), calculados no navegador.
+        const suppliedWidgetRect = signers.map(item => item && item.widgetRect).find(rect =>
+            Array.isArray(rect) && rect.length === 4 &&
+            rect.every(value => Number.isFinite(Number(value))) &&
+            Number(rect[0]) >= 0 && Number(rect[1]) >= 0 &&
+            Number(rect[2]) <= 595.28 && Number(rect[3]) <= 841.89 &&
+            Number(rect[2]) > Number(rect[0]) && Number(rect[3]) > Number(rect[1])
+        );
+        const widgetRect = suppliedWidgetRect
+            ? suppliedWidgetRect.map(value => Math.round(Number(value) * 100) / 100)
+            : [0, 0, 0, 0];
+
         const p12Base64 = process.env.INVENTORY_SIGNING_P12_BASE64;
         if (!p12Base64) return res.status(503).json({ error: 'Certificado próprio ainda não configurado no servidor.' });
 
@@ -136,6 +149,7 @@ app.post('/api/sign-pdf', express.json({ limit: '5mb' }), async (req, res) => {
             contactInfo: 'Inventário de Celulares',
             name: signerSummary,
             location: locationSummary,
+            widgetRect,
             subFilter: SUBFILTER_ETSI_CADES_DETACHED
         });
         // Substitui as propriedades geradas pelo placeholder por strings PDF
