@@ -119,7 +119,7 @@ app.post('/api/sign-pdf', express.json({ limit: '5mb' }), async (req, res) => {
         // podem existir em outros objetos. O placeholder já recebe os metadados acima.
         const signedPdf = await signpdf.sign(pdfWithPlaceholder, signer);
         const signedText = signedPdf.toString('latin1');
-        const byteRangeMatches = [...signedText.matchAll(/\\/ByteRange\\s*\\[\\s*(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*\\]/g)];
+        const byteRangeMatches = [...signedText.matchAll(/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g)];
         if (byteRangeMatches.length !== 1) {
             throw new Error('O PDF deve conter exatamente uma faixa ByteRange para esta assinatura.');
         }
