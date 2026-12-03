@@ -4508,3 +4508,131 @@ body:not(.dark-mode) .pwa-appbar .pwa-appbar-search kbd {
   background: #eef2f7 !important;
   border-color: #d7dee8 !important;
 }
+
+/* Spotlight White Fluent — superfície clara independente do tema global */
+.spotlight-modal{
+  --spotlight-ink:#17243b;
+  --spotlight-muted:#64748b;
+  --spotlight-line:#dbe4f0;
+  --spotlight-surface:#f7f9fd;
+  --spotlight-card:#eaf0fb;
+  --spotlight-blue:#1677f9;
+  background:rgba(248,250,255,.97)!important;
+  color:var(--spotlight-ink)!important;
+  border:1px solid rgba(255,255,255,.9)!important;
+  border-radius:22px!important;
+  box-shadow:0 30px 90px rgba(20,45,85,.28),0 4px 18px rgba(20,45,85,.1)!important;
+  backdrop-filter:blur(28px);
+}
+.spotlight-modal .spotlight-search-header{
+  padding:16px 20px;
+  border-bottom:1px solid var(--spotlight-line);
+}
+.spotlight-modal .spotlight-search-header svg{stroke:var(--spotlight-blue)}
+.spotlight-modal .spotlight-search-header input{
+  color:var(--spotlight-ink)!important;
+  caret-color:var(--spotlight-blue);
+}
+.spotlight-modal .spotlight-search-header input::placeholder{color:#8492a8}
+.spotlight-modal .spotlight-search-header kbd{
+  color:#52627a;
+  background:#e8eef9;
+  border:1px solid #d5deed;
+}
+.spotlight-modal .spotlight-search-header button{color:#52627a}
+.spotlight-modal .spotlight-filter-row{border-color:var(--spotlight-line)}
+.spotlight-modal .spotlight-filter-row button{
+  color:#52627a;
+  background:#edf2fa;
+  border:1px solid #e0e7f2;
+  border-radius:999px;
+  padding:7px 13px;
+}
+.spotlight-modal .spotlight-filter-row button.active{
+  color:#fff;
+  background:var(--spotlight-blue);
+  border-color:var(--spotlight-blue);
+  box-shadow:0 3px 9px rgba(22,119,249,.22);
+}
+.spotlight-modal .spotlight-results-heading{color:var(--spotlight-muted)}
+.spotlight-modal .spotlight-result{
+  color:var(--spotlight-ink);
+  border-radius:12px;
+  padding:12px;
+}
+.spotlight-modal .spotlight-result:hover,
+.spotlight-modal .spotlight-result.selected{
+  background:#e5efff;
+}
+.spotlight-modal .spotlight-result-icon{
+  background:#e3ebf8;
+  color:var(--spotlight-blue);
+}
+.spotlight-modal .spotlight-result-main strong{color:#17243b}
+.spotlight-modal .spotlight-result-main small{color:#64748b}
+.spotlight-modal .spotlight-result-status{color:#64748b}
+.spotlight-modal .spotlight-result-status.is-available{color:#07865b}
+.spotlight-modal .spotlight-result-status.is-delivered{color:#b7791f}
+.spotlight-modal .spotlight-term-icon-button,
+.spotlight-modal .spotlight-linked-term{
+  background:#f1f5fb;
+  border-color:#dbe4f0;
+  color:#52627a;
+}
+.spotlight-modal .spotlight-term-icon-button:hover,
+.spotlight-modal .spotlight-linked-term:hover{
+  background:#e5efff;
+  border-color:#9fc3ff;
+  color:var(--spotlight-blue);
+}
+.spotlight-modal .spotlight-footer{
+  color:#64748b;
+  border-color:var(--spotlight-line);
+}
+.spotlight-modal .spotlight-footer button{
+  color:#1d3558;
+  background:#eaf0fb;
+  border-color:#d6e0ef;
+}
+.spotlight-modal .spotlight-footer button:hover{
+  background:#dce9ff;
+  border-color:#a9caff;
+}
+.spotlight-modal .spotlight-empty{color:#64748b}
+.spotlight-modal .spotlight-mode-tabs button{
+  color:#52627a;
+  border-color:#dbe4f0;
+}
+.spotlight-modal .spotlight-mode-tabs button.active{
+  color:#fff;
+  background:var(--spotlight-blue);
+  border-color:var(--spotlight-blue);
+}
+.spotlight-modal .spotlight-mode-tabs span{
+  color:#40536e;
+  background:#e5ecf7;
+}
+.spotlight-modal .spotlight-doc-row{color:#17243b}
+.spotlight-modal .spotlight-doc-row small{color:#64748b}
+.spotlight-modal .spotlight-doc-row.active{
+  background:#e5efff;
+  border-color:#9fc3ff;
+}
+.spotlight-modal .spotlight-document-preview{
+  background:#fff;
+  border-color:#dbe4f0;
+  color:#17243b;
+}
+.spotlight-modal .spotlight-document-preview>p{color:#64748b}
+.spotlight-modal .spotlight-doc-field{background:#f1f5fb}
+.spotlight-modal .spotlight-doc-field small{color:#64748b}
+.spotlight-modal .spotlight-term-dialog{
+  background:#fff;
+  color:#17243b;
+  border-color:#dbe4f0;
+}
+.spotlight-modal .spotlight-term-dialog>header{border-color:#dbe4f0}
+.spotlight-modal .spotlight-term-dialog>header button{color:#52627a}
+@media(max-width:900px){
+  .spotlight-modal{border-radius:18px!important}
+}
