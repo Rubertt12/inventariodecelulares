@@ -611,3 +611,12 @@ html.dark-mode .signature-mode-tab{background:#3a3a3c;color:#e0e0e0;border-color
 html.dark-mode .signature-mode-tab.active{background:#0a84ff;color:#fff;border-color:#0a84ff}
 html.dark-mode .signature-font-select{background:#3a3a3c;color:#e0e0e0;border-color:#545458}
 @media(max-width:700px){.signature-typed-preview{min-height:110px;font-size:32px}}
+
+
+/* Destaque dos campos obrigatórios pendentes na geração do termo */
+.field input.campo-invalido {
+  border: 2px solid #d92136 !important;
+  background: #fff5f5 !important;
+  box-shadow: 0 0 0 2px rgba(217, 33, 54, .10);
+}
+.status { white-space: pre-line; }
