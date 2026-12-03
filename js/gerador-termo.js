@@ -1197,3 +1197,99 @@ document.addEventListener("DOMContentLoaded", loadProcessedHashes);
 document.addEventListener("DOMContentLoaded", preencherComDadosDaUrl);
 document.addEventListener("DOMContentLoaded", loadInitialData);
 document.addEventListener("DOMContentLoaded", autoDownload);
+
+
+/* Navegação sequencial dos termos carregados no lote */
+(function initTermPreviewNavigation() {
+  const termo = document.getElementById("termo");
+  const previewArea = termo?.parentElement;
+  if (!termo || !previewArea) return;
+
+  const shell = document.createElement("div");
+  shell.className = "term-preview-shell";
+  previewArea.insertBefore(shell, termo);
+  shell.appendChild(termo);
+
+  const style = document.createElement("style");
+  style.textContent = `
+    .term-preview-shell{position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-width:0}
+    .term-preview-navigation{position:absolute;top:50%;transform:translateY(-50%);z-index:8;width:42px;height:42px;border:1px solid rgba(120,135,150,.35);border-radius:50%;display:grid;place-items:center;background:var(--card-bg,#fff);color:var(--text-color,#243447);box-shadow:0 4px 16px rgba(0,0,0,.14);font-size:25px;line-height:1;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease}
+    .term-preview-navigation:hover:not(:disabled){transform:translateY(-50%) scale(1.08);box-shadow:0 7px 22px rgba(0,0,0,.2)}
+    .term-preview-navigation:disabled{opacity:.28;cursor:not-allowed}
+    .term-preview-navigation.prev{left:clamp(5px,calc(50% - 445px),72px)}
+    .term-preview-navigation.next{right:clamp(5px,calc(50% - 445px),72px)}
+    .term-preview-counter{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:7;padding:5px 11px;border-radius:20px;background:rgba(25,38,52,.78);color:#fff;font:600 12px/1.2 Arial,sans-serif;white-space:nowrap;pointer-events:none}
+    @media(max-width:700px){.term-preview-navigation{width:36px;height:36px;font-size:21px;background:rgba(255,255,255,.94)}.term-preview-navigation.prev{left:5px}.term-preview-navigation.next{right:5px}.term-preview-counter{top:6px}}
+    .dark-mode .term-preview-navigation{background:#202a36;color:#f4f7fb;border-color:#526171}
+  `;
+  document.head.appendChild(style);
+
+  const previous = document.createElement("button");
+  previous.type = "button";
+  previous.className = "term-preview-navigation prev";
+  previous.setAttribute("aria-label", "Visualizar termo anterior");
+  previous.title = "Termo anterior";
+  previous.textContent = "‹";
+
+  const next = document.createElement("button");
+  next.type = "button";
+  next.className = "term-preview-navigation next";
+  next.setAttribute("aria-label", "Visualizar próximo termo");
+  next.title = "Próximo termo";
+  next.textContent = "›";
+
+  const counter = document.createElement("div");
+  counter.className = "term-preview-counter";
+  counter.setAttribute("aria-live", "polite");
+  shell.append(previous, next, counter);
+
+  function getQueue() {
+    const selected = registros.filter(item => item.selecionado);
+    const ticket = String(document.getElementById("fTicket")?.value || "").trim();
+    const serie = String(document.getElementById("fSerie")?.value || "").trim();
+    const current = registros.find(item => String(item.ticket || "").trim() === ticket && String(item.serie || "").trim() === serie);
+    return selected.length && (!current || selected.includes(current)) ? selected : registros;
+  }
+
+  function refresh() {
+    const queue = getQueue();
+    const ticket = String(document.getElementById("fTicket")?.value || "").trim();
+    const serie = String(document.getElementById("fSerie")?.value || "").trim();
+    const index = queue.findIndex(item => String(item.ticket || "").trim() === ticket && String(item.serie || "").trim() === serie);
+    const valid = queue.length > 0 && index >= 0;
+    previous.disabled = !valid || index <= 0;
+    next.disabled = !valid || index >= queue.length - 1;
+    counter.textContent = valid ? (index + 1) + " / " + queue.length : (queue.length ? "Selecione um termo" : "Nenhum termo carregado");
+    counter.hidden = queue.length === 0;
+  }
+
+  function move(step) {
+    const queue = getQueue();
+    const ticket = String(document.getElementById("fTicket")?.value || "").trim();
+    const serie = String(document.getElementById("fSerie")?.value || "").trim();
+    const index = queue.findIndex(item => String(item.ticket || "").trim() === ticket && String(item.serie || "").trim() === serie);
+    const targetIndex = index < 0 ? (step > 0 ? 0 : queue.length - 1) : index + step;
+    if (targetIndex < 0 || targetIndex >= queue.length) return;
+    const record = queue[targetIndex];
+    preencherFormulario(record);
+    atualizarTermo();
+    const select = document.getElementById("ticketPreviewSelect");
+    if (select) select.value = String(registros.indexOf(record));
+    mostrarStatus("Termo " + (record.ticket || "sem ticket") + " — " + (targetIndex + 1) + " de " + queue.length + ".");
+    refresh();
+  }
+
+  previous.addEventListener("click", () => move(-1));
+  next.addEventListener("click", () => move(1));
+  document.getElementById("ticketPreviewSelect")?.addEventListener("change", () => requestAnimationFrame(refresh));
+
+  const originalFill = window.preencherFormulario;
+  if (typeof originalFill === "function") {
+    window.preencherFormulario = function(record) {
+      originalFill(record);
+      refresh();
+    };
+  }
+  window.atualizarNavegacaoTermos = refresh;
+  refresh();
+})();
