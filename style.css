@@ -5034,3 +5034,19 @@ body:not(.dark-mode) .pwa-appbar .pwa-appbar-search kbd {
   .spotlight-modal .spotlight-results{max-height:49dvh!important}
   .spotlight-modal .spotlight-footer{padding:7px 10px!important}
 }
+
+/* Miniatura ilustrada de aparelho no Spotlight */
+.spotlight-modal .spotlight-device-thumb{
+  width:48px!important;height:54px!important;flex:0 0 48px!important;
+  display:grid!important;place-items:center!important;
+  border-radius:12px!important;
+  background:linear-gradient(145deg,#edf4ff,#e3edfb)!important;
+  color:#3478d1!important;
+  overflow:hidden;
+}
+.spotlight-modal .spotlight-device-thumb svg{width:29px;height:39px;display:block}
+.spotlight-modal .spotlight-result{gap:12px!important}
+@media(max-width:700px){
+  .spotlight-modal .spotlight-device-thumb{width:42px!important;height:48px!important;flex-basis:42px!important}
+  .spotlight-modal .spotlight-device-thumb svg{width:25px;height:35px}
+}
