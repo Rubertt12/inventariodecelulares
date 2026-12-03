@@ -586,42 +586,20 @@ async function signPdfWithSystemCertificate(blob, documentData = {}) {
   const client = window.inventorySupabase || (window.parent && window.parent.inventorySupabase);
   if (!client) throw new Error("Não foi possível acessar a sessão do inventário. Recarregue a página e entre novamente.");
   const { data: { session }, error: sessionError } = await client.auth.getSession();
-  if (sessionError || !session?.access_token || !session.user?.id) throw new Error("Sua sessão expirou. Entre novamente no inventário para assinar.");
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  const chunks = [];
-  for (let i = 0; i < bytes.length; i += 0x8000) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 0x8000)));
-  const pdfBase64 = btoa(chunks.join(""));
+  if (sessionError || !session?.user?.id) throw new Error("Sua sessão expirou. Entre novamente no inventário.");
   const signers = typeof window.getElectronicSignatureMetadata === "function" ? window.getElectronicSignatureMetadata() : [];
-  if (!signers.length) throw new Error("Nenhuma assinatura concluída foi encontrada no documento.");
-  const response = await fetch("/api/sign-pdf", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
-    body: JSON.stringify({ pdfBase64, signers })
-  });
-  if (!response.ok) {
-    let message = "Não foi possível assinar o PDF.";
-    try { message = (await response.json()).error || message; } catch {}
-    throw new Error(message);
-  }
-  const signedBlob = await response.blob();
-  const serverHash = String(response.headers.get("X-PDF-SHA256") || "").toLowerCase();
-  if (!/^[a-f0-9]{64}$/.test(serverHash)) throw new Error("O servidor não retornou a identificação de integridade do PDF.");
-  const signedBytes = new Uint8Array(await signedBlob.arrayBuffer());
-  if (new TextDecoder("latin1").decode(signedBytes.subarray(0, 5)) !== "%PDF-") throw new Error("O servidor retornou um arquivo que não é um PDF.");
-  const pdfText = new TextDecoder("latin1").decode(signedBytes);
-  const byteRange = pdfText.match(new RegExp("/ByteRange\\s*\\[\\s*0\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*\\]"));
-  if (!byteRange || !pdfText.includes("/Contents") || Number(byteRange[2]) + Number(byteRange[3]) !== signedBytes.length) {
-    throw new Error("A assinatura criptográfica do PDF não passou na verificação estrutural.");
-  }
-  const digest = await crypto.subtle.digest("SHA-256", signedBytes);
-  const clientHash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
-  if (clientHash !== serverHash) throw new Error("A verificação de integridade do PDF falhou. O arquivo não será liberado.");
-
+  if (!signers.length) throw new Error("Nenhuma assinatura eletrônica concluída foi encontrada.");
+  const pdfBytes = new Uint8Array(await blob.arrayBuffer());
+  if (new TextDecoder("latin1").decode(pdfBytes.subarray(0, 5)) !== "%PDF-") throw new Error("O arquivo gerado não é um PDF válido.");
+  const digest = await crypto.subtle.digest("SHA-256", pdfBytes);
+  const pdfSha256 = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
   const evidence = {
     evidence_id: crypto.randomUUID(),
     created_by: session.user.id,
-    pdf_sha256: serverHash,
+    pdf_sha256: pdfSha256,
     document_data: {
+      signature_type: "eletronica",
+      evidence_version: 2,
       ticket: String(documentData.ticket || "").slice(0, 80),
       nome: String(documentData.nome || "").slice(0, 120),
       matricula: String(documentData.matricula || "").slice(0, 60),
@@ -631,16 +609,21 @@ async function signPdfWithSystemCertificate(blob, documentData = {}) {
       imei2: String(documentData.imei2 || "").slice(0, 40),
       serial: String(documentData.serie || "").slice(0, 80)
     },
-    signers
+    signers: signers.map(signer => ({
+      ...signer,
+      consentAccepted: true,
+      consentText: "Declaro que li e concordo com o conteúdo deste termo e confirmo a manifestação de vontade registrada eletronicamente.",
+      consentRecordedAt: String(signer.signedAt || "")
+    }))
   };
   const { error: evidenceError } = await client.from("signature_evidence").insert(evidence);
   if (evidenceError) {
-    console.error("Falha ao registrar evidência da assinatura:", evidenceError);
-    throw new Error("O PDF foi assinado, mas não foi possível salvar as evidências no histórico. Verifique sua conexão e tente novamente; o arquivo não será baixado sem esse registro.");
+    console.error("Falha ao registrar evidência da assinatura eletrônica:", evidenceError);
+    throw new Error("Não foi possível registrar as evidências no histórico. O PDF não será baixado sem esse registro.");
   }
   const status = document.getElementById("signatureConfigStatus");
-  if (status) status.textContent = "PDF assinado, integridade verificada e evidências registradas no histórico.";
-  return signedBlob;
+  if (status) status.textContent = "Assinatura eletrônica registrada. Integridade do PDF identificada por SHA-256 e evidências salvas no histórico.";
+  return blob;
 }
 async function pdfBlobAtual() {
   const elemento = document.getElementById("termo");
@@ -1495,7 +1478,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     let modal=document.getElementById("electronicSignatureModal");
     if(!modal){
       modal=document.createElement("div");modal.id="electronicSignatureModal";modal.className="signature-modal";modal.hidden=true;
-      modal.innerHTML='<div class="signature-dialog" role="dialog" aria-modal="true" aria-labelledby="signatureDialogTitle"><h3 id="signatureDialogTitle">Assinar documento</h3><p id="signatureDialogRole"></p><label for="signatureSignerName">Nome completo de quem está assinando</label><input id="signatureSignerName" maxlength="120" autocomplete="name" placeholder="Digite seu nome completo"><label for="signatureLocation">Localização automática</label><input id="signatureLocation" maxlength="160" placeholder="Aguardando localização do navegador" readonly aria-readonly="true"><small id="signatureLocationStatus" role="status">O navegador solicitará permissão para obter a localização.</small><button type="button" class="secondary" id="signatureLocationRefresh">Obter localização</button><label for="signatureReason">Motivo da assinatura</label><textarea id="signatureReason" maxlength="500" rows="2" placeholder="Descreva o motivo ou a confirmação do aceite"></textarea><div class="signature-mode-tabs" role="tablist" aria-label="Modo de assinatura"><button type="button" class="signature-mode-tab active" data-mode="draw">✍️ Desenhar</button><button type="button" class="signature-mode-tab" data-mode="type">⌨️ Digitar</button></div><section id="signatureDrawPanel"><div class="signature-pad-wrap"><canvas id="signatureCanvas" width="1000" height="380"></canvas></div><small>Assine com o dedo ou mouse.</small></section><section id="signatureTypePanel" hidden><label for="signatureFontStyle">Estilo da escrita</label><select id="signatureFontStyle" class="signature-font-select"><option value="Caveat">Natural</option><option value="Dancing Script">Manuscrita</option><option value="Great Vibes">Elegante</option><option value="Pacifico">Marcante</option><option value="Allura">Clássica</option></select><div id="signatureTypedPreview" class="signature-typed-preview">Sua assinatura aparecerá aqui</div><small>O estilo depende das fontes disponíveis no dispositivo.</small></section><label id="signatureBatchConsentWrap" hidden style="display:block;margin:12px 0"><input type="checkbox" id="signatureBatchConsent"> O colaborador confirma o recebimento e concorda com este termo.</label><div class="signature-dialog-actions"><button type="button" class="secondary" id="signatureClear">Limpar</button><div><button type="button" class="secondary" id="signatureCancel">Cancelar</button><button type="button" class="primary" id="signatureSave">Confirmar assinatura</button></div></div></div>';
+      modal.innerHTML='<div class="signature-dialog" role="dialog" aria-modal="true" aria-labelledby="signatureDialogTitle"><h3 id="signatureDialogTitle">Assinar documento</h3><p id="signatureDialogRole"></p><label for="signatureSignerName">Nome completo de quem está assinando</label><input id="signatureSignerName" maxlength="120" autocomplete="name" placeholder="Digite seu nome completo"><label for="signatureLocation">Localização automática</label><input id="signatureLocation" maxlength="160" placeholder="Aguardando localização do navegador" readonly aria-readonly="true"><small id="signatureLocationStatus" role="status">O navegador solicitará permissão para obter a localização.</small><button type="button" class="secondary" id="signatureLocationRefresh">Obter localização</button><label for="signatureReason">Motivo da assinatura</label><textarea id="signatureReason" maxlength="500" rows="2" placeholder="Descreva o motivo ou a confirmação do aceite"></textarea><div class="signature-mode-tabs" role="tablist" aria-label="Modo de assinatura"><button type="button" class="signature-mode-tab active" data-mode="draw">✍️ Desenhar</button><button type="button" class="signature-mode-tab" data-mode="type">⌨️ Digitar</button></div><section id="signatureDrawPanel"><div class="signature-pad-wrap"><canvas id="signatureCanvas" width="1000" height="380"></canvas></div><small>Assine com o dedo ou mouse.</small></section><section id="signatureTypePanel" hidden><label for="signatureFontStyle">Estilo da escrita</label><select id="signatureFontStyle" class="signature-font-select"><option value="Caveat">Natural</option><option value="Dancing Script">Manuscrita</option><option value="Great Vibes">Elegante</option><option value="Pacifico">Marcante</option><option value="Allura">Clássica</option></select><div id="signatureTypedPreview" class="signature-typed-preview">Sua assinatura aparecerá aqui</div><small>O estilo depende das fontes disponíveis no dispositivo.</small></section><label id="signatureBatchConsentWrap" hidden style="display:block;margin:12px 0"><input type="checkbox" id="signatureBatchConsent"> Confirmo que li, compreendi e concordo com este termo. Minha confirmação será registrada como manifestação de vontade eletrônica.</label><div class="signature-dialog-actions"><button type="button" class="secondary" id="signatureClear">Limpar</button><div><button type="button" class="secondary" id="signatureCancel">Cancelar</button><button type="button" class="primary" id="signatureSave">Confirmar assinatura</button></div></div></div>';
       document.body.appendChild(modal);
       const cancelBatch=()=>{modal.hidden=true;if(batchSignatureResolver){const resolve=batchSignatureResolver;batchSignatureResolver=null;resolve(false);}};
       modal.addEventListener("click",e=>{if(e.target===modal)cancelBatch();});
@@ -1510,7 +1493,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     const clearButton=document.getElementById("signatureClear"),saveButton=document.getElementById("signatureSave");
     const modeButtons=Array.from(modal.querySelectorAll(".signature-mode-tab"));
     const consentWrap=document.getElementById("signatureBatchConsentWrap"),consentInput=document.getElementById("signatureBatchConsent");
-    if(consentWrap){consentWrap.hidden=!batchMode;consentWrap.style.display=batchMode?"block":"none";}
+    if(consentWrap){consentWrap.hidden=false;consentWrap.style.display="block";}
     if(consentInput)consentInput.checked=false;
     const isEmployee=String(field.role||"").toLocaleLowerCase("pt-BR").includes("colaborador");
     const documentName=()=>String(document.getElementById("fNome")?.value||"").trim();
@@ -1556,8 +1539,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
       },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
     };
     locationRefresh.onclick=captureBrowserLocation;
-    captureBrowserLocation();
-    reasonInput.value=field.reason||(batchMode?"Confirmo o recebimento do equipamento descrito neste termo.":"");
+    reasonInput.value=field.reason||"Confirmo que li e concordo com o conteúdo deste termo.";
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.lineWidth=4;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#17212b";
     fontSelect.value=field.signatureStyle||"Caveat";
     const renderTypedPreview=()=>{typedPreview.textContent=nameInput.value.trim()||"Preencha o nome no documento";typedPreview.style.fontFamily='"'+fontSelect.value+'", cursive';};
@@ -1575,8 +1557,8 @@ document.addEventListener("DOMContentLoaded", autoDownload);
       if(isEmployee&&!documentName()){setStatus("Preencha o nome do colaborador no documento antes de assinar.");document.getElementById("fNome")?.focus();return;}
       if(isEmployee&&signer.toLocaleLowerCase("pt-BR")!==documentName().toLocaleLowerCase("pt-BR")){setStatus("O nome do assinante não corresponde ao nome do colaborador no documento.");return;}
       if(!signer){nameInput.focus();setStatus("Informe o nome de quem está assinando.");return;}
-      if(!capturedGeolocation||!capturedGeolocation.city||!locationInput.value.trim()){setStatus("Não foi possível identificar a cidade da localização. Obtenha a localização novamente antes de assinar.");locationStatus.textContent="Cidade pendente. Toque em Obter localização e aguarde a identificação da cidade.";return;}
-      if(batchMode&&(!consentInput?.checked||!reasonInput.value.trim())){setStatus("O colaborador precisa confirmar o aceite e informar o motivo antes de assinar.");return;}
+      if(!consentInput?.checked||!reasonInput.value.trim()){setStatus("Confirme a declaração de aceite e informe o motivo antes de assinar.");return;}
+      
       if(mode==="draw"&&!ink){setStatus("Faça a assinatura no campo antes de confirmar.");return;}
       if(mode==="type"){
         ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -1587,7 +1569,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
         ctx.fillText(signer,canvas.width/2,canvas.height/2);
       }
       field.signature=canvas.toDataURL("image/png");field.signer=signer;field.signatureMethod=mode;
-      field.latitude=capturedGeolocation.latitude;field.longitude=capturedGeolocation.longitude;field.locationAccuracy=capturedGeolocation.accuracy;field.locationCapturedAt=capturedGeolocation.capturedAt;field.city=capturedGeolocation.city;field.region=capturedGeolocation.region;field.country=capturedGeolocation.country;
+      field.latitude=capturedGeolocation?.latitude??null;field.longitude=capturedGeolocation?.longitude??null;field.locationAccuracy=capturedGeolocation?.accuracy??null;field.locationCapturedAt=capturedGeolocation?.capturedAt||"";field.city=capturedGeolocation?.city||"";field.region=capturedGeolocation?.region||"";field.country=capturedGeolocation?.country||"";
       field.signatureStyle=mode==="type"?fontSelect.value:"";field.location=locationInput.value.trim();field.reason=reasonInput.value.trim();field.signedAt=new Date().toISOString();
       field.documentName=isEmployee?documentName():"";
       field.evidenceId="SIG-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).slice(2,8).toUpperCase();
