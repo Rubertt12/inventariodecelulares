@@ -4333,3 +4333,138 @@ body.pwa-app-mode.dock-layout .main-content { padding-top:92px !important; }
 @media(max-width:760px){.account-management{padding:16px}.account-management-header{align-items:flex-start;flex-direction:column}.account-create-form{grid-template-columns:1fr}.account-create-form .btn{width:100%}.account-table{min-width:680px}}
 
 html.auth-pending body{visibility:hidden}
+
+
+/* ==========================================================================
+   WHITE MODE — contraste e legibilidade
+   Mantém o Dark Mode intacto e preserva a sidebar azul.
+   ========================================================================== */
+body:not(.dark-mode) {
+  --bg-app: #eef2f7;
+  --main-content-bg: #f3f6fa;
+  --card-bg: #ffffff;
+  --text-main: #182230;
+  --text-muted: #526174;
+  --border-color: #d7dee8;
+  --input-border: #9aa8b8;
+  --input-border-bottom: #718096;
+  --table-header-bg: #eaf0f6;
+  --table-row-hover-bg: #f1f6fc;
+  --btn-secondary-bg: #ffffff;
+  --btn-secondary-hover-bg: #eaf1f8;
+  --accent-color: #1769aa;
+  --accent-hover: #12588f;
+  --accent-active: #0d4775;
+  --accent-color-subtle: #e5f0fb;
+  --fluent-border: 1px solid #d7dee8;
+  --fluent-shadow: 0 3px 12px rgba(25, 45, 70, .07);
+}
+
+/* A sidebar é escura também no White Mode: texto sempre claro. */
+body:not(.dark-mode) .sidebar,
+body:not(.dark-mode) .sidebar .sidebar-brand,
+body:not(.dark-mode) .sidebar .status-indicator,
+body:not(.dark-mode) .sidebar .menu-item,
+body:not(.dark-mode) .sidebar .menu-item-text,
+body:not(.dark-mode) .sidebar .profile-trigger-copy,
+body:not(.dark-mode) .sidebar .profile-trigger-copy strong,
+body:not(.dark-mode) .sidebar .profile-trigger-copy small {
+  color: #eaf2fb !important;
+}
+body:not(.dark-mode) .sidebar .menu-divider .menu-item-text {
+  color: #b9c9da !important;
+  opacity: 1;
+}
+body:not(.dark-mode) .sidebar .menu-item:hover,
+body:not(.dark-mode) .sidebar .sidebar-profile-trigger:hover,
+body:not(.dark-mode) .sidebar .sidebar-toggle-btn:hover {
+  color: #ffffff !important;
+  background: rgba(255,255,255,.12);
+}
+body:not(.dark-mode) .sidebar .menu-item.active {
+  color: #ffffff !important;
+  background: #1769aa !important;
+  border-color: rgba(255,255,255,.18);
+}
+body:not(.dark-mode) .sidebar .menu-item.active svg {
+  color: #ffffff !important;
+}
+body:not(.dark-mode) .sidebar .db-status-card {
+  color: #eaf2fb;
+  background: rgba(5, 20, 38, .28);
+  border-color: rgba(255,255,255,.14);
+}
+body:not(.dark-mode) .sidebar .db-status-card .btn-secondary {
+  color: #ffffff;
+}
+
+/* Superfícies e textos do conteúdo principal. */
+body:not(.dark-mode) .main-content {
+  background: var(--main-content-bg);
+  color: var(--text-main);
+}
+body:not(.dark-mode) .main-content .card,
+body:not(.dark-mode) .main-content .stat-card,
+body:not(.dark-mode) .main-content .metric-card,
+body:not(.dark-mode) .main-content .dashboard-card,
+body:not(.dark-mode) .main-content .activity-card,
+body:not(.dark-mode) .main-content .quick-actions-card {
+  background-color: #ffffff;
+  border-color: var(--border-color);
+  color: var(--text-main);
+  box-shadow: var(--fluent-shadow);
+}
+body:not(.dark-mode) .main-content h1,
+body:not(.dark-mode) .main-content h2,
+body:not(.dark-mode) .main-content h3,
+body:not(.dark-mode) .main-content h4,
+body:not(.dark-mode) .main-content .card-title,
+body:not(.dark-mode) .main-content strong {
+  color: #182230;
+}
+body:not(.dark-mode) .main-content p,
+body:not(.dark-mode) .main-content small,
+body:not(.dark-mode) .main-content label,
+body:not(.dark-mode) .main-content .text-muted,
+body:not(.dark-mode) .main-content .subtitle,
+body:not(.dark-mode) .main-content .description {
+  color: #526174;
+}
+
+/* Campos, tabelas e listas com separação visual mais nítida. */
+body:not(.dark-mode) input,
+body:not(.dark-mode) select,
+body:not(.dark-mode) textarea,
+body:not(.dark-mode) .edit-input,
+body:not(.dark-mode) .edit-select {
+  background-color: #ffffff;
+  color: #182230;
+  border-color: #a8b5c4;
+}
+body:not(.dark-mode) input::placeholder,
+body:not(.dark-mode) textarea::placeholder {
+  color: #68788b;
+  opacity: 1;
+}
+body:not(.dark-mode) table thead,
+body:not(.dark-mode) table th {
+  background-color: #eaf0f6;
+  color: #344256;
+}
+body:not(.dark-mode) table td {
+  color: #263446;
+  border-color: #e0e6ee;
+}
+body:not(.dark-mode) table tbody tr:hover {
+  background-color: #f1f6fc;
+}
+body:not(.dark-mode) .quick-action-btn {
+  background: #ffffff;
+  color: #40536a;
+  border: 1px solid #d7dee8;
+}
+body:not(.dark-mode) .quick-action-btn:hover {
+  background: #1769aa;
+  color: #ffffff;
+  border-color: #1769aa;
+}
