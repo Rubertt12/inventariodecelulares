@@ -590,3 +590,6 @@ html.dark-mode .signature-config p,html.dark-mode .signature-controls small{colo
 /* Limpa elementos de edição na captura final do PDF */
 .page.pdf-exporting .signature-field{border:0;box-shadow:none;background:transparent}
 .page.pdf-exporting .signature-remove{display:none!important}
+
+.page.signature-enabled>.signature{display:none!important}
+.page.pdf-exporting.signature-enabled>.signature{display:block!important}
