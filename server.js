@@ -10,6 +10,44 @@ const PORT = process.env.API_PORT || 3000;
 const path = require('path');
 const crypto = require('crypto');
 
+// Grava strings de texto PDF em UTF-16BE com BOM. Isso preserva acentos
+// e caracteres Unicode nas propriedades lidas pelo Adobe Acrobat.
+function pdfUtf16Hex(value) {
+    const text = String(value || '');
+    const littleEndian = Buffer.from(text, 'utf16le');
+    const bigEndian = Buffer.alloc(littleEndian.length);
+    for (let i = 0; i < littleEndian.length; i += 2) {
+        bigEndian[i] = littleEndian[i + 1];
+        bigEndian[i + 1] = littleEndian[i];
+    }
+    return '<FEFF' + bigEndian.toString('hex').toUpperCase() + '>';
+}
+
+function setPdfTextProperty(pdfBuffer, property, value) {
+    const source = pdfBuffer.toString('latin1');
+    const marker = new RegExp('/' + property + '\\s+').exec(source);
+    if (!marker) throw new Error('Propriedade PDF ausente: ' + property);
+    const start = marker.index + marker[0].length;
+    if (source[start] !== '(') throw new Error('Formato inesperado na propriedade PDF: ' + property);
+    let depth = 1;
+    let escaped = false;
+    let end = start + 1;
+    for (; end < source.length && depth > 0; end++) {
+        const ch = source[end];
+        if (escaped) { escaped = false; continue; }
+        if (ch === '\\\\') { escaped = true; continue; }
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+    }
+    if (depth !== 0) throw new Error('String PDF não terminada: ' + property);
+    const replacement = pdfUtf16Hex(value);
+    return Buffer.concat([
+        Buffer.from(source.slice(0, start), 'latin1'),
+        Buffer.from(replacement, 'ascii'),
+        Buffer.from(source.slice(end), 'latin1')
+    ]);
+}
+
 // Habilita o CORS para que a interface possa fazer requisições para esta API
 app.use(cors());
 
@@ -51,12 +89,23 @@ app.post('/api/sign-pdf', express.json({ limit: '5mb' }), async (req, res) => {
         }
 
         const signers = Array.isArray(req.body.signers) ? req.body.signers.slice(0, 5) : [];
+        const cleanText = (value, max = 500) => String(value || '').replace(/[\\r\\n]+/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, max);
         const signerSummary = signers.map(item => {
-            const name = String(item && item.name || '').replace(/[\\r\\n]/g, ' ').trim().slice(0, 120);
-            const role = String(item && item.role || 'Participante').replace(/[\\r\\n]/g, ' ').trim().slice(0, 60);
+            const name = cleanText(item && item.name, 120);
+            const role = cleanText(item && item.role || 'Participante', 60);
             return name ? name + ' (' + role + ')' : '';
         }).filter(Boolean).join('; ');
         if (!signerSummary) return res.status(400).json({ error: 'Nenhuma assinatura foi informada no termo.' });
+        const reasonSummary = signers.map(item => cleanText(item && item.reason, 500)).filter(Boolean).join(' | ').slice(0, 1500)
+            || 'Aceite eletrônico registrado pelos participantes identificados no documento.';
+        const locationSummary = [...new Set(signers.map(item => {
+            const city = cleanText(item && item.city, 100);
+            const region = cleanText(item && item.region, 100);
+            const country = cleanText(item && item.country, 100);
+            const place = [city, region, country].filter(Boolean).join(' - ');
+            return place || cleanText(item && item.location, 300);
+        }).filter(Boolean))].join(' | ').slice(0, 1000)
+            || 'Localização não informada';
 
         const p12Base64 = process.env.INVENTORY_SIGNING_P12_BASE64;
         if (!p12Base64) return res.status(503).json({ error: 'Certificado próprio ainda não configurado no servidor.' });
@@ -81,14 +130,19 @@ app.post('/api/sign-pdf', express.json({ limit: '5mb' }), async (req, res) => {
         const certificateBuffer = Buffer.from(p12Base64, 'base64');
         if (!certificateBuffer.length) throw new Error('Certificado de assinatura vazio no ambiente do servidor.');
         const signer = new P12Signer(certificateBuffer);
-        const pdfWithPlaceholder = plainAddPlaceholder({
+        let pdfWithPlaceholder = plainAddPlaceholder({
             pdfBuffer,
-            reason: 'Aceite eletrônico registrado por: ' + signerSummary,
+            reason: reasonSummary,
             contactInfo: 'Inventário de Celulares',
-            name: 'Inventário de Celulares - Certificado próprio',
-            location: 'Sistema Inventário de Celulares',
+            name: signerSummary,
+            location: locationSummary,
             subFilter: SUBFILTER_ETSI_CADES_DETACHED
         });
+        // Substitui as propriedades geradas pelo placeholder por strings PDF
+        // UTF-16BE explícitas, evitando mojibake no painel de propriedades do Adobe.
+        pdfWithPlaceholder = setPdfTextProperty(pdfWithPlaceholder, 'Reason', reasonSummary);
+        pdfWithPlaceholder = setPdfTextProperty(pdfWithPlaceholder, 'Location', locationSummary);
+        pdfWithPlaceholder = setPdfTextProperty(pdfWithPlaceholder, 'Name', signerSummary);
         const signedPdf = await signpdf.sign(pdfWithPlaceholder, signer);
         const signedText = signedPdf.toString('latin1');
         const byteRangeMatch = signedText.match(new RegExp('/ByteRange\\s*\\[\\s*0\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*\\]'));
