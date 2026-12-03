@@ -586,3 +586,7 @@ html.dark-mode .stock-import-mark{background:#30465a;color:#c5e4ff;}
 html.dark-mode .signature-config{background:#292f38;border-color:#424c59}html.dark-mode .signature-config h3{color:#e5e7eb}
 html.dark-mode .signature-config p,html.dark-mode .signature-controls small{color:#aab4c2}
 @media(max-width:700px){.signature-config{padding:12px}.signature-config-heading{align-items:flex-start}.signature-field{min-width:39mm;max-width:56mm;min-height:18mm;padding:1.5mm 2mm}.signature-field .signature-preview,.signature-field .signature-placeholder{height:10mm}.signature-dialog{padding:16px}#signatureCanvas{height:165px}}
+
+/* Limpa elementos de edição na captura final do PDF */
+.page.pdf-exporting .signature-field{border:0;box-shadow:none;background:transparent}
+.page.pdf-exporting .signature-remove{display:none!important}
