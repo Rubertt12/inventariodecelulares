@@ -666,14 +666,40 @@ async function pdfBlobAtual() {
   }
 }
 
+function validarCamposObrigatorios() {
+  const obrigatorios = [
+    ["fTicket", "Ticket"],
+    ["fNome", "Nome da pessoa"],
+    ["fMatricula", "Matrícula"],
+    ["fCC", "Centro de Custo"],
+    ["fLocalidade", "Local"],
+    ["fModelo", "Modelo do telefone"],
+    ["fImei", "IMEI 1"],
+    ["fImei2", "IMEI 2"],
+    ["fSerie", "Número de série"],
+    ["fCidade", "Cidade"],
+    ["fData", "Data por extenso"]
+  ];
+  document.querySelectorAll(".field input.campo-invalido").forEach(el => el.classList.remove("campo-invalido"));
+  const faltando = obrigatorios.filter(([id]) => {
+    const campo = document.getElementById(id);
+    return !campo || !String(campo.value || "").trim();
+  });
+  if (!faltando.length) return true;
+  faltando.forEach(([id]) => document.getElementById(id)?.classList.add("campo-invalido"));
+  const nomes = faltando.map(([, nome]) => "• " + nome).join("\n");
+  mostrarStatus("Não foi possível gerar o documento. Preencha os campos obrigatórios:\n" + nomes);
+  const primeiro = document.getElementById(faltando[0][0]);
+  primeiro?.scrollIntoView({ behavior: "smooth", block: "center" });
+  primeiro?.focus({ preventScroll: true });
+  return false;
+}
+
 async function gerarPdfIndividual() {
   atualizarTermo(); // Garante que o preview esteja atualizado com os últimos dados do formulário
   const r = dadosFormulario();
 
-  if (!r.nome || !r.serie) {
-    mostrarStatus("Preencha pelo menos o nome e o número de série.");
-    return;
-  }
+  if (!validarCamposObrigatorios()) return;
 
   if (typeof validateElectronicSignatures === "function" && !validateElectronicSignatures()) return;
   mostrarStatus("Gerando PDF...");
