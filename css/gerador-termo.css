@@ -568,7 +568,7 @@ html.dark-mode .stock-import-mark{background:#30465a;color:#c5e4ff;}
 .signature-controls{display:grid;gap:10px;margin-top:12px}.signature-controls[hidden]{display:none!important}
 #signatureConfigStatus{font-size:12px;color:#176b9d}
 .signature-field{position:absolute;z-index:8;min-width:48mm;max-width:68mm;min-height:20mm;padding:2mm 3mm 1.5mm;border:1.4px dashed #64748b;border-radius:2mm;background:rgba(255,255,255,.96);color:#17212b;box-shadow:0 2px 8px rgba(15,23,42,.12);cursor:grab;touch-action:none;user-select:none;display:flex;flex-direction:column;justify-content:flex-end}
-.signature-field:active{cursor:grabbing}.signature-field .signature-role{font-size:8pt;font-weight:700;text-align:center;border-top:1px solid #334155;padding-top:1mm}
+.signature-field:active{cursor:grabbing}.signature-field .signature-role{font-size:7pt;font-weight:700;text-align:center;border-top:1px solid #334155;padding-top:1mm}.signature-stamp{border:1px solid #64748b;border-radius:2mm;min-height:24mm;max-width:62mm;background:rgba(255,255,255,.97);padding:1.5mm 2.5mm;gap:.5mm}.signature-seal-heading{font-size:6pt;font-weight:800;letter-spacing:.12em;text-align:center;color:#475569}.signature-field .signature-signer{font-size:7pt;font-weight:700;text-align:center;overflow-wrap:anywhere}.signature-stamp .signature-preview{height:10mm}.signature-stamp .signature-placeholder{height:10mm}.signature-stamp .signature-meta{font-size:6pt;margin-top:.5mm}
 .signature-field .signature-preview{height:13mm;max-width:100%;object-fit:contain;align-self:center}
 .signature-field .signature-placeholder{height:13mm;display:grid;place-items:center;color:#94a3b8;font-size:8pt}
 .signature-field .signature-meta{font-size:6.5pt;text-align:center;color:#64748b;line-height:1.2;margin-top:1mm}
@@ -588,7 +588,8 @@ html.dark-mode .signature-config p,html.dark-mode .signature-controls small{colo
 @media(max-width:700px){.signature-config{padding:12px}.signature-config-heading{align-items:flex-start}.signature-field{min-width:39mm;max-width:56mm;min-height:18mm;padding:1.5mm 2mm}.signature-field .signature-preview,.signature-field .signature-placeholder{height:10mm}.signature-dialog{padding:16px}#signatureCanvas{height:165px}}
 
 /* Limpa elementos de edição na captura final do PDF */
-.page.pdf-exporting .signature-field{border:0;box-shadow:none;background:transparent}
+.page.pdf-exporting .signature-field{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;display:flex;width:56mm;max-width:56mm;min-height:24mm;margin:3mm 0 0 auto;border:1px solid #64748b;border-radius:2mm;box-shadow:none;background:#fff;break-inside:avoid;page-break-inside:avoid;cursor:default}
+.page.pdf-exporting .signature-field .signature-seal-heading{color:#475569}
 .page.pdf-exporting .signature-remove{display:none!important}
 
 /* Mantém a linha original de assinatura visível também durante o posicionamento eletrônico. */
