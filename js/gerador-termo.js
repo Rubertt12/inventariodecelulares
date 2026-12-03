@@ -1551,9 +1551,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
   window.beginBatchEmployeeSignatures=function(){
     if(!state.enabled)return false;
     batchFieldsSnapshot=state.fields.map(f=>({...f}));
-    state.fields=state.fields.map(f=>({...f,signature:"",signer:"",location:"",reason:"",signedAt:"",evidenceId:"",documentName:""}));
-    let employeeField=state.fields.find(f=>String(f.role||"").toLocaleLowerCase("pt-BR").includes("colaborador"));
-    if(!employeeField){employeeField={id:"sig-batch-employee",role:"Colaborador",x:12,y:76,signature:"",signer:"",signedAt:"",evidenceId:""};state.fields.unshift(employeeField);}
+    state.fields=[{id:"sig-batch-employee",role:"Colaborador",x:12,y:76,signature:"",signer:"",signedAt:"",evidenceId:""}];
     render();persist();return true;
   };
   window.signBatchEmployee=function(){
