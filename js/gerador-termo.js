@@ -1213,14 +1213,16 @@ document.addEventListener("DOMContentLoaded", autoDownload);
   const style = document.createElement("style");
   style.textContent = `
     .term-preview-shell{position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-width:0}
-    .term-preview-navigation{position:absolute;top:50%;transform:translateY(-50%);z-index:8;width:42px;height:42px;border:1px solid rgba(120,135,150,.35);border-radius:50%;display:grid;place-items:center;background:var(--card-bg,#fff);color:var(--text-color,#243447);box-shadow:0 4px 16px rgba(0,0,0,.14);font-size:25px;line-height:1;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease}
-    .term-preview-navigation:hover:not(:disabled){transform:translateY(-50%) scale(1.08);box-shadow:0 7px 22px rgba(0,0,0,.2)}
-    .term-preview-navigation:disabled{opacity:.28;cursor:not-allowed}
+    .term-preview-navigation{position:absolute;top:50%;transform:translateY(-50%);z-index:8;width:48px;height:76px;border:1px solid rgba(255,255,255,.7);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:linear-gradient(155deg,rgba(255,255,255,.96),rgba(235,241,248,.88));color:#26384c;box-shadow:0 8px 24px rgba(22,37,55,.16),inset 0 1px 0 rgba(255,255,255,.9);font-size:29px;line-height:1;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:transform .2s ease,box-shadow .2s ease,opacity .2s ease,border-color .2s ease}
+    .term-preview-navigation span{font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.68}
+    .term-preview-navigation:hover:not(:disabled){transform:translateY(-50%) scale(1.045);box-shadow:0 12px 30px rgba(22,37,55,.23),inset 0 1px 0 rgba(255,255,255,.95);border-color:rgba(80,130,190,.5)}
+    .term-preview-navigation:active:not(:disabled){transform:translateY(-50%) scale(.97)}
+    .term-preview-navigation:disabled{opacity:.2;cursor:not-allowed;box-shadow:none}
     .term-preview-navigation.prev{left:clamp(5px,calc(50% - 445px),72px)}
     .term-preview-navigation.next{right:clamp(5px,calc(50% - 445px),72px)}
     .term-preview-counter{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:7;padding:5px 11px;border-radius:20px;background:rgba(25,38,52,.78);color:#fff;font:600 12px/1.2 Arial,sans-serif;white-space:nowrap;pointer-events:none}
-    @media(max-width:700px){.term-preview-navigation{width:36px;height:36px;font-size:21px;background:rgba(255,255,255,.94)}.term-preview-navigation.prev{left:5px}.term-preview-navigation.next{right:5px}.term-preview-counter{top:6px}}
-    .dark-mode .term-preview-navigation{background:#202a36;color:#f4f7fb;border-color:#526171}
+    @media(max-width:700px){.term-preview-navigation{width:36px;height:58px;border-radius:14px;font-size:23px;gap:3px}.term-preview-navigation span{font-size:8px}.term-preview-navigation.prev{left:5px}.term-preview-navigation.next{right:5px}.term-preview-counter{top:6px}}
+    .dark-mode .term-preview-navigation{background:linear-gradient(155deg,rgba(44,57,73,.97),rgba(29,39,52,.94));color:#f4f7fb;border-color:rgba(150,170,195,.3);box-shadow:0 8px 24px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)}
   `;
   document.head.appendChild(style);
 
@@ -1229,14 +1231,14 @@ document.addEventListener("DOMContentLoaded", autoDownload);
   previous.className = "term-preview-navigation prev";
   previous.setAttribute("aria-label", "Visualizar termo anterior");
   previous.title = "Termo anterior";
-  previous.textContent = "‹";
+  previous.innerHTML = '<b aria-hidden="true">‹</b><span>Anterior</span>';
 
   const next = document.createElement("button");
   next.type = "button";
   next.className = "term-preview-navigation next";
   next.setAttribute("aria-label", "Visualizar próximo termo");
   next.title = "Próximo termo";
-  next.textContent = "›";
+  next.innerHTML = '<b aria-hidden="true">›</b><span>Próximo</span>';
 
   const counter = document.createElement("div");
   counter.className = "term-preview-counter";
@@ -1281,6 +1283,20 @@ document.addEventListener("DOMContentLoaded", autoDownload);
 
   previous.addEventListener("click", () => move(-1));
   next.addEventListener("click", () => move(1));
+
+  // Botões laterais de navegação do mouse: voltar (4) e avançar (5).
+  shell.addEventListener("auxclick", event => {
+    if (event.button !== 3 && event.button !== 4) return;
+    event.preventDefault();
+    move(event.button === 3 ? -1 : 1);
+  });
+  // Também aceita rolagem horizontal sobre a folha (ou Shift + roda).
+  shell.addEventListener("wheel", event => {
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : (event.shiftKey ? event.deltaY : 0);
+    if (Math.abs(delta) < 18) return;
+    event.preventDefault();
+    move(delta > 0 ? 1 : -1);
+  }, { passive: false });
   document.getElementById("ticketPreviewSelect")?.addEventListener("change", () => requestAnimationFrame(refresh));
 
   const originalFill = window.preencherFormulario;
