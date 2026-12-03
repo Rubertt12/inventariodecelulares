@@ -643,7 +643,9 @@ async function gerarPdfIndividual() {
   // Adicionar um pequeno atraso para garantir que o DOM seja renderizado antes de capturar
   await new Promise(resolve => setTimeout(resolve, 50)); // 50ms should be enough
 
-  const blob = await pdfBlobAtual();
+  let blob;
+  try { blob = await pdfBlobAtual(); }
+  catch (error) { mostrarStatus(error && error.message ? error.message : "Falha ao gerar ou assinar o PDF."); return; }
   baixarBlob(blob, nomePdf(r));
   mostrarStatus("PDF individual gerado.");
   // Registra o PDF individual no histórico e solicita a baixa automática do aparelho no estoque.
@@ -1393,7 +1395,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     let modal=document.getElementById("electronicSignatureModal");
     if(!modal){
       modal=document.createElement("div");modal.id="electronicSignatureModal";modal.className="signature-modal";modal.hidden=true;
-      modal.innerHTML='<div class="signature-dialog" role="dialog" aria-modal="true" aria-labelledby="signatureDialogTitle"><h3 id="signatureDialogTitle">Assinar documento</h3><p id="signatureDialogRole"></p><label for="signatureSignerName">Nome completo de quem está assinando</label><input id="signatureSignerName" maxlength="120" autocomplete="name" placeholder="Digite seu nome completo"><div class="signature-mode-tabs" role="tablist" aria-label="Modo de assinatura"><button type="button" class="signature-mode-tab active" data-mode="draw">✍️ Desenhar</button><button type="button" class="signature-mode-tab" data-mode="type">⌨️ Digitar</button></div><section id="signatureDrawPanel"><div class="signature-pad-wrap"><canvas id="signatureCanvas" width="1000" height="380"></canvas></div><small>Assine com o dedo ou mouse.</small></section><section id="signatureTypePanel" hidden><label for="signatureFontStyle">Estilo da escrita</label><select id="signatureFontStyle" class="signature-font-select"><option value="Segoe Script">Elegante</option><option value="Brush Script MT">Manuscrita clássica</option><option value="Lucida Handwriting">Caligráfica</option><option value="Comic Sans MS">Casual</option><option value="cursive">Cursiva simples</option></select><div id="signatureTypedPreview" class="signature-typed-preview">Sua assinatura aparecerá aqui</div><small>O estilo depende das fontes disponíveis no dispositivo.</small></section><div class="signature-dialog-actions"><button type="button" class="secondary" id="signatureClear">Limpar</button><div><button type="button" class="secondary" id="signatureCancel">Cancelar</button><button type="button" class="primary" id="signatureSave">Confirmar assinatura</button></div></div></div>';
+      modal.innerHTML='<div class="signature-dialog" role="dialog" aria-modal="true" aria-labelledby="signatureDialogTitle"><h3 id="signatureDialogTitle">Assinar documento</h3><p id="signatureDialogRole"></p><label for="signatureSignerName">Nome completo de quem está assinando</label><input id="signatureSignerName" maxlength="120" autocomplete="name" placeholder="Digite seu nome completo"><div class="signature-mode-tabs" role="tablist" aria-label="Modo de assinatura"><button type="button" class="signature-mode-tab active" data-mode="draw">✍️ Desenhar</button><button type="button" class="signature-mode-tab" data-mode="type">⌨️ Digitar</button></div><section id="signatureDrawPanel"><div class="signature-pad-wrap"><canvas id="signatureCanvas" width="1000" height="380"></canvas></div><small>Assine com o dedo ou mouse.</small></section><section id="signatureTypePanel" hidden><label for="signatureFontStyle">Estilo da escrita</label><select id="signatureFontStyle" class="signature-font-select"><option value="Caveat">Natural</option><option value="Dancing Script">Manuscrita</option><option value="Great Vibes">Elegante</option><option value="Pacifico">Marcante</option><option value="Allura">Clássica</option></select><div id="signatureTypedPreview" class="signature-typed-preview">Sua assinatura aparecerá aqui</div><small>O estilo depende das fontes disponíveis no dispositivo.</small></section><div class="signature-dialog-actions"><button type="button" class="secondary" id="signatureClear">Limpar</button><div><button type="button" class="secondary" id="signatureCancel">Cancelar</button><button type="button" class="primary" id="signatureSave">Confirmar assinatura</button></div></div></div>';
       document.body.appendChild(modal);
       modal.addEventListener("click",e=>{if(e.target===modal)modal.hidden=true;});
       document.getElementById("signatureCancel").addEventListener("click",()=>modal.hidden=true);
@@ -1407,7 +1409,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     document.getElementById("signatureDialogRole").textContent="Campo: "+field.role;
     nameInput.value=field.signer||"";
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.lineWidth=4;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#17212b";
-    fontSelect.value=field.signatureStyle||"Segoe Script";
+    fontSelect.value=field.signatureStyle||"Caveat";
     const renderTypedPreview=()=>{typedPreview.textContent=nameInput.value.trim()||"Sua assinatura aparecerá aqui";typedPreview.style.fontFamily='"'+fontSelect.value+'", cursive';};
     const setMode=next=>{mode=next;drawPanel.hidden=mode!=="draw";typePanel.hidden=mode!=="type";modeButtons.forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));};
     modeButtons.forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
@@ -1424,7 +1426,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
       if(mode==="draw"&&!ink){setStatus("Faça a assinatura no campo antes de confirmar.");return;}
       if(mode==="type"){
         ctx.clearRect(0,0,canvas.width,canvas.height);
-        await document.fonts.ready;
+        await document.fonts.load('112px "'+fontSelect.value+'"');
         let size=112;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#17212b";
         const family='"'+fontSelect.value+'", cursive';
         do{ctx.font='italic '+size+'px '+family;if(ctx.measureText(signer).width<=canvas.width-80)break;size-=4;}while(size>40);
