@@ -582,16 +582,17 @@ function nomePdf(r) {
   return `${local}_TR_Celular_${r.modeloTermo || "A56"}_${nome}_NS_${serie}.pdf`;
 }
 
-async function signPdfWithSystemCertificate(blob) {
+async function signPdfWithSystemCertificate(blob, documentData = {}) {
   const client = window.inventorySupabase || (window.parent && window.parent.inventorySupabase);
   if (!client) throw new Error("Não foi possível acessar a sessão do inventário. Recarregue a página e entre novamente.");
   const { data: { session }, error: sessionError } = await client.auth.getSession();
-  if (sessionError || !session?.access_token) throw new Error("Sua sessão expirou. Entre novamente no inventário para assinar.");
+  if (sessionError || !session?.access_token || !session.user?.id) throw new Error("Sua sessão expirou. Entre novamente no inventário para assinar.");
   const bytes = new Uint8Array(await blob.arrayBuffer());
   const chunks = [];
   for (let i = 0; i < bytes.length; i += 0x8000) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 0x8000)));
   const pdfBase64 = btoa(chunks.join(""));
   const signers = typeof window.getElectronicSignatureMetadata === "function" ? window.getElectronicSignatureMetadata() : [];
+  if (!signers.length) throw new Error("Nenhuma assinatura concluída foi encontrada no documento.");
   const response = await fetch("/api/sign-pdf", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
@@ -602,9 +603,45 @@ async function signPdfWithSystemCertificate(blob) {
     try { message = (await response.json()).error || message; } catch {}
     throw new Error(message);
   }
-  return await response.blob();
-}
+  const signedBlob = await response.blob();
+  const serverHash = String(response.headers.get("X-PDF-SHA256") || "").toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(serverHash)) throw new Error("O servidor não retornou a identificação de integridade do PDF.");
+  const signedBytes = new Uint8Array(await signedBlob.arrayBuffer());
+  if (new TextDecoder("latin1").decode(signedBytes.subarray(0, 5)) !== "%PDF-") throw new Error("O servidor retornou um arquivo que não é um PDF.");
+  const pdfText = new TextDecoder("latin1").decode(signedBytes);
+  const byteRange = pdfText.match(new RegExp("/ByteRange\\s*\\[\\s*0\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*\\]"));
+  if (!byteRange || !pdfText.includes("/Contents") || Number(byteRange[2]) + Number(byteRange[3]) !== signedBytes.length) {
+    throw new Error("A assinatura criptográfica do PDF não passou na verificação estrutural.");
+  }
+  const digest = await crypto.subtle.digest("SHA-256", signedBytes);
+  const clientHash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+  if (clientHash !== serverHash) throw new Error("A verificação de integridade do PDF falhou. O arquivo não será liberado.");
 
+  const evidence = {
+    evidence_id: crypto.randomUUID(),
+    created_by: session.user.id,
+    pdf_sha256: serverHash,
+    document_data: {
+      ticket: String(documentData.ticket || "").slice(0, 80),
+      nome: String(documentData.nome || "").slice(0, 120),
+      matricula: String(documentData.matricula || "").slice(0, 60),
+      localidade: String(documentData.localidade || "").slice(0, 100),
+      modelo: String(documentData.modelo || "").slice(0, 120),
+      imei1: String(documentData.imei1 || "").slice(0, 40),
+      imei2: String(documentData.imei2 || "").slice(0, 40),
+      serial: String(documentData.serie || "").slice(0, 80)
+    },
+    signers
+  };
+  const { error: evidenceError } = await client.from("signature_evidence").insert(evidence);
+  if (evidenceError) {
+    console.error("Falha ao registrar evidência da assinatura:", evidenceError);
+    throw new Error("O PDF foi assinado, mas não foi possível salvar as evidências no histórico. Verifique sua conexão e tente novamente; o arquivo não será baixado sem esse registro.");
+  }
+  const status = document.getElementById("signatureConfigStatus");
+  if (status) status.textContent = "PDF assinado, integridade verificada e evidências registradas no histórico.";
+  return signedBlob;
+}
 async function pdfBlobAtual() {
   const elemento = document.getElementById("termo");
   const signatureNodes = Array.from(elemento.querySelectorAll(".signature-field"));
@@ -619,7 +656,7 @@ async function pdfBlobAtual() {
     pdf.addImage(img,"JPEG",0,0,210,297);
     const pdfBlob = pdf.output("blob");
     if (!window.__termBatchExport && elemento.classList.contains("signature-enabled")) {
-      return await signPdfWithSystemCertificate(pdfBlob);
+      return await signPdfWithSystemCertificate(pdfBlob, dadosFormulario());
     }
     return pdfBlob;
   } finally {
@@ -1442,7 +1479,13 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     modal.hidden=false;nameInput.focus();
   }
   window.getElectronicSignatureMetadata=function(){
-    return state.fields.filter(f=>f.signature&&f.signer).map(f=>({name:String(f.signer).slice(0,120),role:String(f.role||"Participante").slice(0,60)}));
+    return state.fields.filter(f=>f.signature&&f.signer).map(f=>({
+      name:String(f.signer).slice(0,120),
+      role:String(f.role||"Participante").slice(0,60),
+      method:String(f.signatureMethod||"draw").slice(0,20),
+      signedAt:String(f.signedAt||""),
+      signerEvidenceId:String(f.evidenceId||"").slice(0,80)
+    }));
   };
   window.validateElectronicSignatures=function(){if(!state.enabled)return true;if(!state.fields.length){setStatus("Adicione pelo menos um campo de assinatura ou desative a assinatura eletrônica.");return false;}const pending=state.fields.filter(f=>!f.signature||!f.signer);if(pending.length){setStatus("Falta assinar "+pending.length+" campo(s). Toque em cada campo antes de gerar o PDF.");return false;}return true;};
   enabledInput.checked=!!state.enabled;controls.hidden=!state.enabled;
