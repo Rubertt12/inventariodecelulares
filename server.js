@@ -10,44 +10,6 @@ const PORT = process.env.API_PORT || 3000;
 const path = require('path');
 const crypto = require('crypto');
 
-// Grava strings de texto PDF em UTF-16BE com BOM. Isso preserva acentos
-// e caracteres Unicode nas propriedades lidas pelo Adobe Acrobat.
-function pdfUtf16Hex(value) {
-    const text = String(value || '');
-    const littleEndian = Buffer.from(text, 'utf16le');
-    const bigEndian = Buffer.alloc(littleEndian.length);
-    for (let i = 0; i < littleEndian.length; i += 2) {
-        bigEndian[i] = littleEndian[i + 1];
-        bigEndian[i + 1] = littleEndian[i];
-    }
-    return '<FEFF' + bigEndian.toString('hex').toUpperCase() + '>';
-}
-
-function setPdfTextProperty(pdfBuffer, property, value) {
-    const source = pdfBuffer.toString('latin1');
-    const marker = new RegExp('/' + property + '\\s+').exec(source);
-    if (!marker) throw new Error('Propriedade PDF ausente: ' + property);
-    const start = marker.index + marker[0].length;
-    if (source[start] !== '(') throw new Error('Formato inesperado na propriedade PDF: ' + property);
-    let depth = 1;
-    let escaped = false;
-    let end = start + 1;
-    for (; end < source.length && depth > 0; end++) {
-        const ch = source[end];
-        if (escaped) { escaped = false; continue; }
-        if (ch === '\\\\') { escaped = true; continue; }
-        if (ch === '(') depth++;
-        else if (ch === ')') depth--;
-    }
-    if (depth !== 0) throw new Error('String PDF não terminada: ' + property);
-    const replacement = pdfUtf16Hex(value);
-    return Buffer.concat([
-        Buffer.from(source.slice(0, start), 'latin1'),
-        Buffer.from(replacement, 'ascii'),
-        Buffer.from(source.slice(end), 'latin1')
-    ]);
-}
-
 // Habilita o CORS para que a interface possa fazer requisições para esta API
 app.use(cors());
 
@@ -153,17 +115,23 @@ app.post('/api/sign-pdf', express.json({ limit: '5mb' }), async (req, res) => {
             appName: 'Inventário de Celulares',
             subFilter: SUBFILTER_ETSI_CADES_DETACHED
         });
-        // Substitui as propriedades geradas pelo placeholder por strings PDF
-        // UTF-16BE explícitas, evitando mojibake no painel de propriedades do Adobe.
-        pdfWithPlaceholder = setPdfTextProperty(pdfWithPlaceholder, 'Reason', reasonSummary);
-        pdfWithPlaceholder = setPdfTextProperty(pdfWithPlaceholder, 'Location', locationSummary);
-        pdfWithPlaceholder = setPdfTextProperty(pdfWithPlaceholder, 'Name', signerSummary);
+        // Não reescreve strings do PDF por busca global: /Name, /Reason e /Location
+        // podem existir em outros objetos. O placeholder já recebe os metadados acima.
         const signedPdf = await signpdf.sign(pdfWithPlaceholder, signer);
         const signedText = signedPdf.toString('latin1');
-        const byteRangeMatch = signedText.match(new RegExp('/ByteRange\\s*\\[\\s*0\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*\\]'));
-        if (!byteRangeMatch || !signedText.includes('/Contents') ||
-            Number(byteRangeMatch[2]) + Number(byteRangeMatch[3]) !== signedPdf.length) {
-            throw new Error('O PDF assinado não passou na verificação estrutural do ByteRange.');
+        const byteRangeMatches = [...signedText.matchAll(/\\/ByteRange\\s*\\[\\s*(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*\\]/g)];
+        if (byteRangeMatches.length !== 1) {
+            throw new Error('O PDF deve conter exatamente uma faixa ByteRange para esta assinatura.');
+        }
+        const byteRange = byteRangeMatches[0].slice(1).map(Number);
+        const [rangeStart, firstLength, secondStart, secondLength] = byteRange;
+        const validRange = rangeStart === 0 &&
+            Number.isSafeInteger(firstLength) && Number.isSafeInteger(secondStart) && Number.isSafeInteger(secondLength) &&
+            firstLength > 0 && secondStart > firstLength && secondLength > 0 &&
+            secondStart + secondLength === signedPdf.length &&
+            signedPdf[firstLength] === 0x3C && signedPdf[secondStart - 1] === 0x3E;
+        if (!validRange || !signedText.includes('/Contents')) {
+            throw new Error('O PDF assinado contém uma faixa ByteRange inconsistente ou inválida.');
         }
         const pdfSha256 = crypto.createHash('sha256').update(signedPdf).digest('hex');
 
