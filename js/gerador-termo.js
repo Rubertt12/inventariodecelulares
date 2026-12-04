@@ -1503,12 +1503,12 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     if(consentInput)consentInput.checked=false;
     const isEmployee=String(field.role||"").toLocaleLowerCase("pt-BR").includes("colaborador");
     const documentName=()=>String(document.getElementById("fNome")?.value||"").trim();
-    let mode=isEmployee?"type":(field.signatureMethod||"draw"),drawing=false,ink=false;
+    let mode=field.signatureMethod||"draw",drawing=false,ink=false;
     document.getElementById("signatureDialogRole").textContent="Campo: "+field.role+(isEmployee?" — nome vinculado ao documento":"");
     nameInput.value=isEmployee?documentName():(field.signer||"");
     nameInput.readOnly=isEmployee;
     nameInput.placeholder=isEmployee?"Nome preenchido automaticamente pelo documento":"Digite o nome completo";
-    if(isEmployee){const drawTab=modeButtons.find(b=>b.dataset.mode==="draw");if(drawTab)drawTab.hidden=true;}
+    
     locationInput.value=field.location||"";
     if(field.latitude!=null&&field.longitude!=null)capturedGeolocation={latitude:Number(field.latitude),longitude:Number(field.longitude),accuracy:Number(field.locationAccuracy||0),capturedAt:field.locationCapturedAt||""};
     const captureBrowserLocation=()=>{
@@ -1549,7 +1549,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.lineWidth=4;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#17212b";
     fontSelect.value=field.signatureStyle||"Caveat";
     const renderTypedPreview=()=>{typedPreview.textContent=nameInput.value.trim()||"Preencha o nome no documento";typedPreview.style.fontFamily='"'+fontSelect.value+'", cursive';};
-    const setMode=next=>{mode=isEmployee?"type":next;drawPanel.hidden=mode!=="draw";typePanel.hidden=mode!=="type";modeButtons.forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));};
+    const setMode=next=>{mode=next==="type"?"type":"draw";drawPanel.hidden=mode!=="draw";typePanel.hidden=mode!=="type";modeButtons.forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));};
     modeButtons.forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
     renderTypedPreview();setMode(mode);
     const point=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*canvas.width,y:(e.clientY-r.top)/r.height*canvas.height};};
@@ -1557,7 +1557,7 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     canvas.onpointermove=e=>{if(!drawing||mode!=="draw")return;const p=point(e);ctx.lineTo(p.x,p.y);ctx.stroke();};
     canvas.onpointerup=canvas.onpointercancel=()=>drawing=false;
     nameInput.oninput=renderTypedPreview;fontSelect.onchange=renderTypedPreview;
-    clearButton.onclick=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ink=false;nameInput.value="";renderTypedPreview();};
+    clearButton.onclick=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ink=false;if(!isEmployee)nameInput.value="";renderTypedPreview();};
     saveButton.onclick=async()=>{
       const signer=nameInput.value.trim();
       if(isEmployee&&!documentName()){setStatus("Preencha o nome do colaborador no documento antes de assinar.");document.getElementById("fNome")?.focus();return;}
