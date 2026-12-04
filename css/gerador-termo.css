@@ -996,3 +996,209 @@ html.dark-mode .signature-font-select{background:#3a3a3c;color:#e0e0e0;border-co
 @supports not (height: 100dvh) {
   .signature-dialog { max-height: calc(100vh - 24px); }
 }
+
+/* Refinamento geral do fluxo mobile do gerador. */
+@media screen and (max-width: 700px) {
+  html, body {
+    min-height: 100%;
+    height: auto;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-x: none;
+  }
+
+  body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .layout {
+    min-height: 100svh !important;
+    height: auto !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 8px 10px calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .panel {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 14px !important;
+    border-radius: 14px !important;
+    overflow: visible !important;
+  }
+
+  .sticky {
+    position: static !important;
+    top: auto !important;
+  }
+
+  .panel h2 {
+    font-size: 19px;
+    line-height: 1.25;
+  }
+
+  .panel .help,
+  .panel small {
+    line-height: 1.45;
+  }
+
+  .field {
+    min-width: 0;
+    margin-bottom: 12px;
+  }
+
+  .field input,
+  .field select,
+  .field textarea,
+  .signature-dialog input,
+  .signature-dialog textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+    line-height: 1.35;
+    border-radius: 10px;
+  }
+
+  .field textarea,
+  .signature-dialog textarea {
+    min-height: 88px;
+  }
+
+  .grid2 {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
+  }
+
+  .checks {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px;
+  }
+
+  .checks label,
+  .signature-toggle {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .checks input,
+  .signature-toggle input {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+  }
+
+  .actions {
+    position: sticky;
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    z-index: 20;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding: 10px;
+    margin: 14px -4px 0 !important;
+    border: 1px solid rgba(210,220,230,.9);
+    border-radius: 14px;
+    background: rgba(255,255,255,.96);
+    box-shadow: 0 6px 24px rgba(20,35,50,.12);
+    backdrop-filter: blur(12px);
+  }
+
+  .actions button,
+  .tabs button,
+  .stock-import-panel button,
+  .signature-controls button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .actions button:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .preview-area {
+    min-width: 0 !important;
+    width: 100% !important;
+    padding: 0 !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .term-preview-shell {
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .term-preview-shell > .page {
+    zoom: var(--preview-scale, 1);
+    transform: none !important;
+    transform-origin: top center;
+    flex: 0 0 100%;
+    width: 100%;
+  }
+
+  .term-preview-tools {
+    position: sticky;
+    left: 0;
+    z-index: 9;
+  }
+
+  .term-preview-zoom:disabled {
+    opacity: .38;
+  }
+
+  .preview-area table,
+  .stock-import-preview,
+  .table-responsive {
+    max-width: 100%;
+  }
+
+  .preview-area {
+    scrollbar-width: thin;
+  }
+
+  .signature-config {
+    margin-top: 14px;
+    border-radius: 12px;
+  }
+
+  .signature-config-heading {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .signature-controls {
+    min-width: 0;
+  }
+
+  .signature-field {
+    touch-action: none;
+  }
+
+  .signature-dialog-actions button {
+    min-width: 104px;
+  }
+}
+
+@media (max-width: 380px) {
+  .layout {
+    padding-left: 7px !important;
+    padding-right: 7px !important;
+  }
+
+  .panel {
+    padding: 11px !important;
+  }
+
+  .tabs {
+    gap: 5px !important;
+  }
+
+  .tab {
+    padding: 9px 5px !important;
+    font-size: 12px;
+  }
+
+  .actions {
+    padding: 8px;
+    gap: 6px;
+  }
+}
