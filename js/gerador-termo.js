@@ -1546,16 +1546,22 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     };
     locationRefresh.onclick=captureBrowserLocation;
     reasonInput.value=field.reason||"Confirmo que li e concordo com o conteúdo deste termo.";
-    ctx.clearRect(0,0,canvas.width,canvas.height);ctx.lineWidth=4;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#17212b";
+    ctx.clearRect(0,0,canvas.width,canvas.height);ctx.lineWidth=5;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#17212b";
     fontSelect.value=field.signatureStyle||"Caveat";
     const renderTypedPreview=()=>{typedPreview.textContent=nameInput.value.trim()||"Preencha o nome no documento";typedPreview.style.fontFamily='"'+fontSelect.value+'", cursive';};
     const setMode=next=>{mode=next==="type"?"type":"draw";drawPanel.hidden=mode!=="draw";typePanel.hidden=mode!=="type";modeButtons.forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));};
     modeButtons.forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
     renderTypedPreview();setMode(mode);
-    const point=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*canvas.width,y:(e.clientY-r.top)/r.height*canvas.height};};
-    canvas.onpointerdown=e=>{if(mode!=="draw")return;e.preventDefault();canvas.setPointerCapture(e.pointerId);const p=point(e);ctx.beginPath();ctx.moveTo(p.x,p.y);drawing=true;ink=true;};
-    canvas.onpointermove=e=>{if(!drawing||mode!=="draw")return;const p=point(e);ctx.lineTo(p.x,p.y);ctx.stroke();};
-    canvas.onpointerup=canvas.onpointercancel=()=>drawing=false;
+    // Reabre a assinatura existente para edição, sem exigir que seja refeita.
+    if(field.signature&&mode==="draw"){
+      const savedImage=new Image();
+      savedImage.onload=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(savedImage,0,0,canvas.width,canvas.height);ink=true;};
+      savedImage.src=field.signature;
+    }
+    const point=e=>{const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return{x:0,y:0};return{x:Math.max(0,Math.min(canvas.width,(e.clientX-r.left)/r.width*canvas.width)),y:Math.max(0,Math.min(canvas.height,(e.clientY-r.top)/r.height*canvas.height))};};
+    canvas.onpointerdown=e=>{if(mode!=="draw")return;e.preventDefault();if(canvas.setPointerCapture)canvas.setPointerCapture(e.pointerId);const p=point(e);ctx.beginPath();ctx.moveTo(p.x,p.y);drawing=true;ink=true;};
+    canvas.onpointermove=e=>{if(!drawing||mode!=="draw")return;e.preventDefault();const p=point(e);ctx.lineTo(p.x,p.y);ctx.stroke();};
+    canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{drawing=false;};
     nameInput.oninput=renderTypedPreview;fontSelect.onchange=renderTypedPreview;
     clearButton.onclick=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ink=false;if(!isEmployee)nameInput.value="";renderTypedPreview();};
     saveButton.onclick=async()=>{
@@ -1568,11 +1574,14 @@ document.addEventListener("DOMContentLoaded", autoDownload);
       if(mode==="draw"&&!ink){setStatus("Faça a assinatura no campo antes de confirmar.");return;}
       if(mode==="type"){
         ctx.clearRect(0,0,canvas.width,canvas.height);
-        await document.fonts.load('112px "'+fontSelect.value+'"');
+        const safeFonts={Caveat:"'Segoe Print','Bradley Hand',cursive","Dancing Script":"'Segoe Script','Brush Script MT',cursive","Great Vibes":"'Brush Script MT','Segoe Script',cursive",Pacifico:"'Comic Sans MS','Segoe Print',cursive",Allura:"'Segoe Script','Brush Script MT',cursive"};
+        const family=safeFonts[fontSelect.value]||"cursive";
         let size=112;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#17212b";
-        const family='"'+fontSelect.value+'", cursive';
-        do{ctx.font='italic '+size+'px '+family;if(ctx.measureText(signer).width<=canvas.width-80)break;size-=4;}while(size>40);
-        ctx.fillText(signer,canvas.width/2,canvas.height/2);
+        ctx.font='italic '+size+'px '+family;
+        const maxWidth=canvas.width-64,measured=ctx.measureText(signer).width;
+        if(measured>maxWidth)size=Math.max(24,Math.floor(size*maxWidth/measured));
+        ctx.font='italic '+size+'px '+family;
+        ctx.fillText(signer,canvas.width/2,canvas.height/2,maxWidth);
       }
       field.signature=canvas.toDataURL("image/png");field.signer=signer;field.signatureMethod=mode;field.consentAccepted=true;field.consentText="Declaro que li, compreendi e concordo com o conteúdo deste termo.";field.consentRecordedAt=new Date().toISOString();
       field.latitude=capturedGeolocation?.latitude??null;field.longitude=capturedGeolocation?.longitude??null;field.locationAccuracy=capturedGeolocation?.accuracy??null;field.locationCapturedAt=capturedGeolocation?.capturedAt||"";field.city=capturedGeolocation?.city||"";field.region=capturedGeolocation?.region||"";field.country=capturedGeolocation?.country||"";
