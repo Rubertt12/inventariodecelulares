@@ -1563,8 +1563,9 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     let mode=field.signatureMethod||"draw",drawing=false,ink=false;
     document.getElementById("signatureDialogRole").textContent="Campo: "+field.role+(isEmployee?" — nome vinculado ao documento":"");
     nameInput.value=isEmployee?documentName():(field.signer||"");
-    nameInput.readOnly=isEmployee;
-    nameInput.placeholder=isEmployee?"Nome preenchido automaticamente pelo documento":"Digite o nome completo";
+    nameInput.readOnly=false;
+    nameInput.setAttribute("inputmode","text");nameInput.setAttribute("autocapitalize","words");nameInput.setAttribute("autocomplete","name");
+    nameInput.placeholder=isEmployee?"Nome preenchido automaticamente — você pode editar":"Digite o nome completo";
     
     locationInput.value=field.location||"";
     if(field.latitude!=null&&field.longitude!=null)capturedGeolocation={latitude:Number(field.latitude),longitude:Number(field.longitude),accuracy:Number(field.locationAccuracy||0),capturedAt:field.locationCapturedAt||""};
