@@ -1305,6 +1305,23 @@ document.addEventListener("DOMContentLoaded", autoDownload);
   const previewArea = termo?.parentElement;
   if (!termo || !previewArea) return;
 
+  const layout = document.querySelector(".layout");
+  const panel = document.querySelector(".panel");
+  if (layout && panel && !document.querySelector(".mobile-view-switch")) {
+    const switcher = document.createElement("div");
+    switcher.className = "mobile-view-switch";
+    switcher.innerHTML = '<button type="button" class="active" data-mobile-view="form">Preencher</button><button type="button" data-mobile-view="preview">Visualizar termo</button>';
+    layout.insertBefore(switcher, panel);
+    switcher.addEventListener("click", event => {
+      const button = event.target.closest("[data-mobile-view]");
+      if (!button) return;
+      const showPreview = button.dataset.mobileView === "preview";
+      layout.classList.toggle("mobile-show-preview", showPreview);
+      switcher.querySelectorAll("button").forEach(item => item.classList.toggle("active", item === button));
+      if (showPreview) requestAnimationFrame(() => window.scrollTo({top:0,behavior:"smooth"}));
+    });
+  }
+
   const shell = document.createElement("div");
   shell.className = "term-preview-shell";
   previewArea.insertBefore(shell, termo);
@@ -1313,6 +1330,10 @@ document.addEventListener("DOMContentLoaded", autoDownload);
   const style = document.createElement("style");
   style.textContent = `
     .term-preview-shell{position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-width:0}
+    .term-preview-tools{display:none}
+    .term-preview-zoom{width:38px;height:36px;padding:0;border:1px solid #d7e0ea;border-radius:10px;background:#fff;color:#25364a;font-size:19px}
+    .term-preview-zoom-label{font:600 11px Arial,sans-serif;color:#64748b;min-width:42px;text-align:center}
+    .mobile-view-switch{display:none}
     .term-preview-navigation{position:absolute;top:50%;transform:translateY(-50%);z-index:8;width:48px;height:76px;border:1px solid rgba(255,255,255,.7);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:linear-gradient(155deg,rgba(255,255,255,.96),rgba(235,241,248,.88));color:#26384c;box-shadow:0 8px 24px rgba(22,37,55,.16),inset 0 1px 0 rgba(255,255,255,.9);font-size:29px;line-height:1;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:transform .2s ease,box-shadow .2s ease,opacity .2s ease,border-color .2s ease}
     .term-preview-navigation span{font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.68}
     .term-preview-navigation:hover:not(:disabled){transform:translateY(-50%) scale(1.045);box-shadow:0 12px 30px rgba(22,37,55,.23),inset 0 1px 0 rgba(255,255,255,.95);border-color:rgba(80,130,190,.5)}
@@ -1322,7 +1343,15 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     .term-preview-navigation.next{right:clamp(5px,calc(50% - 445px),72px)}
     .term-preview-counter{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:7;padding:5px 11px;border-radius:20px;background:rgba(25,38,52,.78);color:#fff;font:600 12px/1.2 Arial,sans-serif;white-space:nowrap;pointer-events:none}
     @media(max-width:700px){
+      .mobile-view-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;background:#fff;border:1px solid #e0e6ed;border-radius:12px;margin:8px 0;position:sticky;top:env(safe-area-inset-top);z-index:30;box-shadow:0 4px 14px rgba(20,35,50,.08)}
+      .mobile-view-switch button{min-height:42px;border:1px solid #dbe3eb;border-radius:9px;background:#f4f7fa;color:#334155;font-size:14px}
+      .mobile-view-switch button.active{background:#176b9d;border-color:#176b9d;color:#fff}
+      .layout.mobile-show-preview>.panel{display:none!important}
+      .layout.mobile-show-preview>.preview-area{display:block!important}
+      .layout:not(.mobile-show-preview)>.preview-area{display:none!important}
       .term-preview-shell{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:0;overflow:visible}
+      .term-preview-tools{display:flex;align-items:center;justify-content:center;gap:8px;order:-1;flex:0 0 100%;width:100%;padding:8px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}
+      .term-preview-zoom{min-width:42px;min-height:40px}
       .term-preview-shell>.page{order:0;flex:0 0 100%;width:100%;min-width:0}
       .term-preview-navigation{position:static;top:auto;right:auto;left:auto;transform:none;width:calc(50% - 4px);height:42px;min-height:42px;flex:0 0 calc(50% - 4px);flex-direction:row;gap:7px;border-radius:12px;font-size:22px;backdrop-filter:none;-webkit-backdrop-filter:none}
       .term-preview-navigation:hover:not(:disabled),.term-preview-navigation:active:not(:disabled){transform:none}
@@ -1352,7 +1381,24 @@ document.addEventListener("DOMContentLoaded", autoDownload);
   const counter = document.createElement("div");
   counter.className = "term-preview-counter";
   counter.setAttribute("aria-live", "polite");
-  shell.append(previous, next, counter);
+  const tools = document.createElement("div");
+  tools.className = "term-preview-tools";
+  const zoomOut = document.createElement("button");
+  zoomOut.type = "button"; zoomOut.className = "term-preview-zoom"; zoomOut.textContent = "−"; zoomOut.setAttribute("aria-label","Diminuir zoom");
+  const zoomLabel = document.createElement("span");
+  zoomLabel.className = "term-preview-zoom-label"; zoomLabel.textContent = "100%";
+  const zoomIn = document.createElement("button");
+  zoomIn.type = "button"; zoomIn.className = "term-preview-zoom"; zoomIn.textContent = "+"; zoomIn.setAttribute("aria-label","Aumentar zoom");
+  const zoomReset = document.createElement("button");
+  zoomReset.type = "button"; zoomReset.className = "term-preview-zoom"; zoomReset.textContent = "Ajustar"; zoomReset.setAttribute("aria-label","Ajustar à tela");
+  tools.append(zoomOut,zoomLabel,zoomIn,zoomReset);
+  shell.append(tools, previous, next, counter);
+  let previewScale=1;
+  const applyZoom=()=>{shell.style.setProperty("--preview-scale",String(previewScale));zoomLabel.textContent=Math.round(previewScale*100)+"%";zoomOut.disabled=previewScale<=1;zoomIn.disabled=previewScale>=1.6;};
+  zoomOut.addEventListener("click",()=>{previewScale=Math.max(1,Math.round((previewScale-.1)*10)/10);applyZoom();});
+  zoomIn.addEventListener("click",()=>{previewScale=Math.min(1.6,Math.round((previewScale+.1)*10)/10);applyZoom();});
+  zoomReset.addEventListener("click",()=>{previewScale=1;applyZoom();});
+  applyZoom();
 
   function getQueue() {
     const selected = registros.filter(item => item.selecionado);
