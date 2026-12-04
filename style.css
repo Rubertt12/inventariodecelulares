@@ -5602,3 +5602,59 @@ body.dark-mode #spotlightBackdrop .spotlight-empty{background:#2b3441!important;
   #view-configuracoes .theme-palette-grid {grid-template-columns:minmax(0,1fr)!important}
   #view-configuracoes .theme-palette-option {min-height:52px!important}
 }
+
+
+/* Dashboard mobile: ações rápidas alinhadas à largura dos indicadores. */
+@media (max-width: 900px) {
+  .stats-grid > .stat-card:last-child {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 13px 14px;
+    align-items: stretch;
+    justify-content: center;
+    gap: 11px;
+  }
+
+  .stats-grid > .stat-card:last-child > .stat-card-label {
+    align-self: flex-start;
+    margin: 0;
+    line-height: 1.25;
+    font-size: .82rem;
+  }
+
+  .stats-grid > .stat-card:last-child .quick-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .stats-grid > .stat-card:last-child .quick-action-btn {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    border-radius: 13px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+
+  .stats-grid > .stat-card:last-child .quick-action-btn svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+@media (max-width: 380px) {
+  .stats-grid > .stat-card:last-child {
+    padding: 12px;
+  }
+  .stats-grid > .stat-card:last-child .quick-actions-grid {
+    gap: 7px;
+  }
+  .stats-grid > .stat-card:last-child .quick-action-btn {
+    height: 42px;
+  }
+}
