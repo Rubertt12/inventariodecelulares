@@ -1541,9 +1541,9 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     let modal=document.getElementById("electronicSignatureModal");
     if(!modal){
       modal=document.createElement("div");modal.id="electronicSignatureModal";modal.className="signature-modal";modal.hidden=true;
-      modal.innerHTML='<div class="signature-dialog" role="dialog" aria-modal="true" aria-labelledby="signatureDialogTitle"><h3 id="signatureDialogTitle">Assinar documento</h3><p id="signatureDialogRole"></p><label for="signatureSignerName">Nome completo de quem está assinando</label><input id="signatureSignerName" maxlength="120" autocomplete="name" placeholder="Digite seu nome completo"><label for="signatureLocation">Localização automática</label><input id="signatureLocation" maxlength="160" placeholder="Aguardando localização do navegador" readonly aria-readonly="true"><small id="signatureLocationStatus" role="status">O navegador solicitará permissão para obter a localização.</small><button type="button" class="secondary" id="signatureLocationRefresh">Obter localização</button><label for="signatureReason">Motivo da assinatura</label><textarea id="signatureReason" maxlength="500" rows="2" placeholder="Descreva o motivo ou a confirmação do aceite"></textarea><div class="signature-mode-tabs" role="tablist" aria-label="Modo de assinatura"><button type="button" class="signature-mode-tab active" data-mode="draw">✍️ Desenhar</button><button type="button" class="signature-mode-tab" data-mode="type">⌨️ Digitar</button></div><section id="signatureDrawPanel"><div class="signature-pad-wrap"><canvas id="signatureCanvas" width="1000" height="380"></canvas></div><small>Assine com o dedo ou mouse.</small></section><section id="signatureTypePanel" hidden><label for="signatureFontStyle">Estilo da escrita</label><select id="signatureFontStyle" class="signature-font-select"><option value="Caveat">Natural</option><option value="Dancing Script">Manuscrita</option><option value="Great Vibes">Elegante</option><option value="Pacifico">Marcante</option><option value="Allura">Clássica</option></select><div id="signatureTypedPreview" class="signature-typed-preview">Sua assinatura aparecerá aqui</div><small>O estilo depende das fontes disponíveis no dispositivo.</small></section><label id="signatureBatchConsentWrap" hidden style="display:block;margin:12px 0"><input type="checkbox" id="signatureBatchConsent"> Confirmo que li, compreendi e concordo com este termo. Minha confirmação será registrada como manifestação de vontade eletrônica.</label><div class="signature-dialog-actions"><button type="button" class="secondary" id="signatureClear">Limpar</button><div><button type="button" class="secondary" id="signatureCancel">Cancelar</button><button type="button" class="primary" id="signatureSave">Confirmar assinatura</button></div></div></div>';
+      modal.innerHTML='<div class="signature-dialog" role="dialog" aria-modal="true" aria-labelledby="signatureDialogTitle"><h3 id="signatureDialogTitle">Assinar documento</h3><p id="signatureDialogRole"></p><label for="signatureSignerName">Nome completo de quem está assinando</label><input id="signatureSignerName" maxlength="120" autocomplete="name" placeholder="Digite seu nome completo"><label for="signatureLocation">Localização automática</label><input id="signatureLocation" maxlength="160" placeholder="Aguardando localização do navegador" readonly aria-readonly="true"><small id="signatureLocationStatus" role="status">O navegador solicitará permissão para obter a localização.</small><button type="button" class="secondary" id="signatureLocationRefresh">Obter localização</button><label for="signatureReason">Motivo da assinatura</label><textarea id="signatureReason" maxlength="500" rows="2" placeholder="Descreva o motivo ou a confirmação do aceite"></textarea><div class="signature-mode-tabs" role="tablist" aria-label="Modo de assinatura"><button type="button" class="signature-mode-tab active" data-mode="draw">✍️ Desenhar</button><button type="button" class="signature-mode-tab" data-mode="type">⌨️ Digitar</button></div><section id="signatureDrawPanel"><div class="signature-pad-wrap"><canvas id="signatureCanvas" width="1000" height="380"></canvas></div><small>Assine com o dedo ou mouse.</small></section><section id="signatureTypePanel" hidden><label for="signatureFontStyle">Estilo da escrita</label><select id="signatureFontStyle" class="signature-font-select"><option value="Caveat">Natural</option><option value="Dancing Script">Manuscrita</option><option value="Great Vibes">Elegante</option><option value="Pacifico">Marcante</option><option value="Allura">Clássica</option></select><div id="signatureTypedPreview" class="signature-typed-preview">Sua assinatura aparecerá aqui</div><small>O estilo depende das fontes disponíveis no dispositivo.</small></section><label id="signatureBatchConsentWrap" hidden style="display:block;margin:12px 0"><input type="checkbox" id="signatureBatchConsent"> Confirmo que li, compreendi e concordo com este termo. Minha confirmação será registrada como manifestação de vontade eletrônica.</label><small id="signatureValidationMessage" role="alert" aria-live="assertive" style="display:block;color:#b42318;min-height:1.2em;margin:6px 0"></small><div class="signature-dialog-actions"><button type="button" class="secondary" id="signatureClear">Limpar</button><div><button type="button" class="secondary" id="signatureCancel">Cancelar</button><button type="button" class="primary" id="signatureSave">Confirmar assinatura</button></div></div></div>';
       document.body.appendChild(modal);
-      const cancelBatch=()=>{modal.hidden=true;if(batchSignatureResolver){const resolve=batchSignatureResolver;batchSignatureResolver=null;resolve(false);}};
+      const cancelBatch=()=>{modal.hidden=true;modal.setAttribute("hidden","");modal.style.display="none";if(batchSignatureResolver){const resolve=batchSignatureResolver;batchSignatureResolver=null;resolve(false);}};
       modal.addEventListener("click",e=>{if(e.target===modal)cancelBatch();});
       document.getElementById("signatureCancel").addEventListener("click",cancelBatch);
     }
@@ -1555,7 +1555,8 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     const fontSelect=document.getElementById("signatureFontStyle"),typedPreview=document.getElementById("signatureTypedPreview");
     const clearButton=document.getElementById("signatureClear"),saveButton=document.getElementById("signatureSave");
     const modeButtons=Array.from(modal.querySelectorAll(".signature-mode-tab"));
-    const consentWrap=document.getElementById("signatureBatchConsentWrap"),consentInput=document.getElementById("signatureBatchConsent");
+    const consentWrap=document.getElementById("signatureBatchConsentWrap"),consentInput=document.getElementById("signatureBatchConsent"),validationMessage=document.getElementById("signatureValidationMessage");
+    const showValidation=(message,target)=>{if(validationMessage)validationMessage.textContent=message;setStatus(message);if(target){target.focus({preventScroll:true});target.scrollIntoView?.({block:"nearest",behavior:"smooth"});}};
     if(consentWrap){consentWrap.hidden=false;consentWrap.style.display="block";}
     if(consentInput)consentInput.checked=false;
     const isEmployee=String(field.role||"").toLocaleLowerCase("pt-BR").includes("colaborador");
@@ -1623,13 +1624,14 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     nameInput.oninput=renderTypedPreview;fontSelect.onchange=renderTypedPreview;
     clearButton.onclick=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ink=false;if(!isEmployee)nameInput.value="";renderTypedPreview();};
     saveButton.onclick=async()=>{
+      if(validationMessage)validationMessage.textContent="";
       const signer=nameInput.value.trim();
-      if(isEmployee&&!documentName()){setStatus("Preencha o nome do colaborador no documento antes de assinar.");document.getElementById("fNome")?.focus();return;}
-      if(isEmployee&&signer.toLocaleLowerCase("pt-BR")!==documentName().toLocaleLowerCase("pt-BR")){setStatus("O nome do assinante não corresponde ao nome do colaborador no documento.");return;}
-      if(!signer){nameInput.focus();setStatus("Informe o nome de quem está assinando.");return;}
-      if(!consentInput?.checked||!reasonInput.value.trim()){setStatus("Confirme a declaração de aceite e informe o motivo antes de assinar.");return;}
+      if(isEmployee&&!documentName()){showValidation("Preencha o nome do colaborador no documento antes de assinar.",document.getElementById("fNome"));return;}
+      if(isEmployee&&signer.toLocaleLowerCase("pt-BR")!==documentName().toLocaleLowerCase("pt-BR")){showValidation("O nome digitado precisa ser igual ao nome do colaborador informado no termo.",nameInput);return;}
+      if(!signer){showValidation("Informe o nome de quem está assinando.",nameInput);return;}
+      if(!consentInput?.checked||!reasonInput.value.trim()){showValidation("Marque a confirmação de aceite e informe o motivo antes de assinar.",!consentInput?.checked?consentInput:reasonInput);return;}
       
-      if(mode==="draw"&&!ink){setStatus("Faça a assinatura no campo antes de confirmar.");return;}
+      if(mode==="draw"&&!ink){showValidation("Faça a assinatura no campo antes de confirmar.",canvas);return;}
       if(mode==="type"){
         ctx.clearRect(0,0,canvas.width,canvas.height);
         const safeFonts={Caveat:"'Segoe Print','Bradley Hand',cursive","Dancing Script":"'Segoe Script','Brush Script MT',cursive","Great Vibes":"'Brush Script MT','Segoe Script',cursive",Pacifico:"'Comic Sans MS','Segoe Print',cursive",Allura:"'Segoe Script','Brush Script MT',cursive"};
@@ -1646,10 +1648,13 @@ document.addEventListener("DOMContentLoaded", autoDownload);
       field.signatureStyle=mode==="type"?fontSelect.value:"";field.location=locationInput.value.trim();field.reason=reasonInput.value.trim();field.signedAt=new Date().toISOString();
       field.documentName=isEmployee?documentName():"";
       field.evidenceId="SIG-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).slice(2,8).toUpperCase();
-      persist();render();modal.hidden=true;setStatus(mode==="type"?"Assinatura digitada registrada neste dispositivo.":"Assinatura manuscrita registrada neste dispositivo.");
+      persist();
+      modal.hidden=true;modal.setAttribute("hidden","");modal.style.display="none";
+      try{render();}catch(renderError){console.error("Falha ao atualizar a prévia da assinatura:",renderError);}
+      setStatus(mode==="type"?"Assinatura digitada registrada neste dispositivo.":"Assinatura manuscrita registrada neste dispositivo.");
       if(batchSignatureResolver){const resolve=batchSignatureResolver;batchSignatureResolver=null;resolve(true);}
     };
-    modal.hidden=false;nameInput.focus();
+    modal.hidden=false;modal.removeAttribute("hidden");modal.style.display="";if(validationMessage)validationMessage.textContent="";nameInput.focus();
     if(batchPromise)return batchPromise;
   }
   window.beginBatchEmployeeSignatures=function(){
