@@ -659,11 +659,22 @@ async function pdfBlobAtual() {
         node.style.top = (topPx * mmPerPxY) + "mm";
       });
     }
-    const canvas = await html2canvas(elemento, { scale:2, backgroundColor:"#ffffff", useCORS:true, width:elemento.scrollWidth, height:elemento.scrollHeight, windowWidth:Math.max(document.documentElement.clientWidth, elemento.scrollWidth), windowHeight:Math.max(document.documentElement.clientHeight, elemento.scrollHeight) });
+    const canvas = await html2canvas(elemento, {
+      scale:2,
+      backgroundColor:"#ffffff",
+      useCORS:true,
+      width:794,
+      height:1123,
+      windowWidth:1024,
+      windowHeight:1448,
+      scrollX:0,
+      scrollY:0
+    });
     const img = canvas.toDataURL("image/jpeg",0.96);
     const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ orientation:"portrait", unit:"mm", format:"a4" });
-    pdf.addImage(img,"JPEG",0,0,210,297);
+    const pdf = new jsPDF({ orientation:"portrait", unit:"mm", format:"a4", compress:true });
+    /* O canvas é capturado em proporção A4; não esticar nem deformar no PDF. */
+    pdf.addImage(img,"JPEG",0,0,210,297,undefined,"FAST");
     const pdfBlob = pdf.output("blob");
     if ((!window.__termBatchExport || window.__termBatchSigningActive) && elemento.classList.contains("signature-enabled")) {
       return await registerElectronicEvidence(pdfBlob, dadosFormulario());
