@@ -1202,3 +1202,8 @@ html.dark-mode .signature-font-select{background:#3a3a3c;color:#e0e0e0;border-co
     gap: 6px;
   }
 }
+
+/* O zoom é exclusivo da visualização; nunca altera a geometria do PDF exportado. */
+.page.pdf-exporting {
+  zoom: 1 !important;
+}
