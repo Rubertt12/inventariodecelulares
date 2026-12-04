@@ -1312,6 +1312,11 @@ document.addEventListener("DOMContentLoaded", autoDownload);
     switcher.className = "mobile-view-switch";
     switcher.innerHTML = '<button type="button" class="active" data-mobile-view="form">Preencher</button><button type="button" data-mobile-view="preview">Visualizar termo</button>';
     layout.insertBefore(switcher, panel);
+    const previewOnlyMode = new URLSearchParams(location.search).get("previewOnly") === "1";
+    if (previewOnlyMode) {
+      layout.classList.add("mobile-show-preview");
+      switcher.hidden = true;
+    }
     switcher.addEventListener("click", event => {
       const button = event.target.closest("[data-mobile-view]");
       if (!button) return;
@@ -1399,6 +1404,12 @@ document.addEventListener("DOMContentLoaded", autoDownload);
   zoomIn.addEventListener("click",()=>{previewScale=Math.min(1.6,Math.round((previewScale+.1)*10)/10);applyZoom();});
   zoomReset.addEventListener("click",()=>{previewScale=1;applyZoom();});
   applyZoom();
+
+  // Teclados numéricos nos campos que recebem exclusivamente números.
+  [["fImei","numeric"],["fImei2","numeric"],["fLinha","tel"],["fChip","numeric"]].forEach(([id,inputmode])=>{
+    const input=document.getElementById(id);
+    if(input)input.setAttribute("inputmode",inputmode);
+  });
 
   function getQueue() {
     const selected = registros.filter(item => item.selecionado);
