@@ -5758,3 +5758,144 @@ body.dock-layout .sidebar-profile-trigger{min-height:52px!important}
   .profile-popover{z-index:10050}
   .sidebar-profile-slot{padding:12px 8px 8px!important}
 }
+
+
+/* ==========================================================================
+   SIDEBAR 2.0 — Light workspace / Apple + Linear inspired
+   Redesign estrutural visual sem alterar IDs, eventos ou navegação.
+   ========================================================================== */
+:root{
+  --sidebar-bg:#f4f6fa;
+  --sidebar-ink:#263247;
+  --sidebar-muted:#778399;
+  --sidebar-line:#e4e9f1;
+  --sidebar-active:#e7f0ff;
+}
+body:not(.dark-mode) .sidebar{
+  width:272px;
+  padding:22px 16px 14px;
+  gap:0;
+  background:linear-gradient(180deg,#fbfcfe 0%,#f2f5fa 100%)!important;
+  color:var(--sidebar-ink)!important;
+  border-right:1px solid #e4e9f1!important;
+  box-shadow:8px 0 28px rgba(30,48,78,.035);
+}
+body:not(.dark-mode) .sidebar .sidebar-brand{
+  min-height:62px;
+  padding:2px 8px 18px;
+  margin-bottom:15px;
+  gap:12px;
+  color:var(--sidebar-ink)!important;
+  border-bottom:1px solid var(--sidebar-line);
+}
+body:not(.dark-mode) .sidebar-logo-wrapper{
+  width:42px;height:42px;flex:0 0 42px;
+  display:grid;place-items:center;
+  color:#fff!important;
+  border-radius:14px;
+  background:linear-gradient(145deg,#2388f5,#075ec8);
+  box-shadow:0 6px 14px rgba(0,112,224,.22);
+}
+body:not(.dark-mode) .sidebar-logo-wrapper svg{width:22px;height:22px}
+body:not(.dark-mode) .sidebar .sidebar-brand h2{
+  color:#17243a!important;font-size:1rem;font-weight:800;letter-spacing:-.45px;
+}
+body:not(.dark-mode) .sidebar-brand-text>span:not(.brand-connection-status){
+  color:#8290a4!important;font-size:.72rem;font-weight:600;letter-spacing:.015em;
+}
+body:not(.dark-mode) .sidebar .db-status-card{
+  display:flex;flex-direction:column;align-items:stretch;gap:10px;
+  padding:13px 13px 12px;margin:0 2px 20px;
+  color:#536176!important;
+  background:#fff!important;border:1px solid #e7ebf2!important;
+  border-radius:15px;box-shadow:0 3px 10px rgba(31,48,77,.035);
+}
+body:not(.dark-mode) .sidebar .status-indicator{
+  color:#536176!important;font-size:.73rem;font-weight:650;gap:8px;
+}
+body:not(.dark-mode) .sidebar .db-status-card .btn-secondary{
+  min-height:34px;border-radius:9px;
+  background:#f2f6fc!important;border:1px solid #e5edf8!important;
+  color:#176bc2!important;font-size:.72rem;font-weight:700;
+}
+body:not(.dark-mode) .sidebar-menu{
+  display:flex;flex-direction:column;gap:4px;
+  padding:0 2px 8px;
+}
+body:not(.dark-mode) .sidebar .menu-item{
+  min-height:43px;margin:0;padding:0 12px;
+  gap:12px;border-radius:11px;
+  color:#647188!important;font-size:.81rem;font-weight:620;
+  transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+body:not(.dark-mode) .sidebar .menu-item svg{
+  width:18px;height:18px;flex:0 0 18px;
+  color:#8996aa;stroke-width:1.8;
+}
+body:not(.dark-mode) .sidebar .menu-item:hover{
+  color:#1d5fa8!important;background:#eaf0f8!important;transform:translateX(2px);
+}
+body:not(.dark-mode) .sidebar .menu-item:hover svg{color:#347cc5}
+body:not(.dark-mode) .sidebar .menu-item.active{
+  color:#075fbd!important;background:#e5f0ff!important;
+  box-shadow:inset 3px 0 0 #1680ed,0 2px 6px rgba(30,95,170,.045);
+  font-weight:750;
+}
+body:not(.dark-mode) .sidebar .menu-item.active svg{color:#0874d5}
+body:not(.dark-mode) .sidebar .menu-item::before{display:none!important}
+body:not(.dark-mode) .sidebar .menu-divider{
+  margin:15px 5px 7px;padding:0 8px;
+  min-height:22px;border:0!important;
+  color:#9aa5b5!important;
+}
+body:not(.dark-mode) .sidebar .menu-divider .menu-item-text{
+  color:#9aa5b5!important;font-size:.62rem;font-weight:800;
+  letter-spacing:.12em;
+}
+body:not(.dark-mode) .sidebar-profile-slot{
+  margin-top:auto;padding:12px 2px 8px!important;
+  border-top:1px solid var(--sidebar-line)!important;
+}
+body:not(.dark-mode) .sidebar-profile-trigger{
+  width:100%;min-height:58px;padding:8px!important;
+  border:1px solid transparent!important;border-radius:13px!important;
+  color:#263247!important;
+}
+body:not(.dark-mode) .sidebar-profile-trigger:hover{
+  background:#fff!important;border-color:#e6ebf3!important;
+  box-shadow:0 3px 10px rgba(31,48,77,.04);
+}
+body:not(.dark-mode) .sidebar-profile-trigger .profile-avatar{
+  width:38px!important;height:38px!important;
+  background:linear-gradient(145deg,#dbeafe,#b8d5fa)!important;
+  color:#155da8!important;border:0!important;box-shadow:none!important;
+}
+body:not(.dark-mode) .profile-trigger-copy strong{color:#263247!important}
+body:not(.dark-mode) .profile-trigger-copy small{color:#8491a4!important}
+body:not(.dark-mode) .sidebar .sidebar-toggle-wrapper{
+  margin-top:5px;padding-top:8px;
+  border-top:0!important;
+}
+body:not(.dark-mode) .sidebar .sidebar-toggle-btn{
+  min-height:38px;border-radius:10px;color:#8491a4!important;
+}
+body:not(.dark-mode) .sidebar .sidebar-toggle-btn:hover{
+  color:#176bc2!important;background:#e8eff8!important;
+}
+body:not(.dark-mode) .sidebar .sidebar-toggle-btn svg{width:17px;height:17px}
+body:not(.dark-mode).sidebar-collapsed .sidebar{width:82px;padding:20px 11px 12px}
+body:not(.dark-mode).sidebar-collapsed .sidebar .sidebar-brand{
+  justify-content:center;padding-left:0;padding-right:0;
+}
+body:not(.dark-mode).sidebar-collapsed .sidebar .db-status-card{
+  align-items:center;padding:10px 5px;
+}
+body:not(.dark-mode).sidebar-collapsed .sidebar-menu{padding-left:0;padding-right:0}
+body:not(.dark-mode).sidebar-collapsed .sidebar .menu-item{justify-content:center;padding:0}
+body:not(.dark-mode).sidebar-collapsed .sidebar-profile-trigger{justify-content:center}
+@media(max-width:760px){
+  body:not(.dark-mode) .sidebar{
+    width:min(292px,86vw);padding:18px 15px 12px;
+    box-shadow:18px 0 50px rgba(25,43,70,.16);
+  }
+}
